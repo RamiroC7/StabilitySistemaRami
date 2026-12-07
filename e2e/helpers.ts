@@ -34,8 +34,10 @@ function fakeJwt(exp: number): string {
  * siembra la sesion de supabase-js y el store persistido de zustand
  * (`auth-storage`), asi no hay fetch de perfil y se salta el login.
  */
-export async function seedSession(page: Page, role: Role): Promise<void> {
-  const nowSec = Math.floor(Date.now() / 1000);
+export async function seedSession(page: Page, role: Role, now: Date = new Date()): Promise<void> {
+  // `now` tiene que coincidir con page.clock si el test fija la fecha (si no,
+  // la sesion nace vencida y supabase-js desloguea).
+  const nowSec = Math.floor(now.getTime() / 1000);
   const session = {
     access_token: fakeJwt(nowSec + 3600),
     refresh_token: "e2e-refresh",
@@ -106,6 +108,8 @@ export const HEAVY_CHUNKS = [
   /\/index\.es-/,
   /\/purify\.es-/,
   /\/BusinessMetrics-/,
+  /\/WrappedExperience-/,
+  /vendor-html-to-image/,
 ];
 
 export function heavyRequested(urls: string[]): string[] {

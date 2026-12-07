@@ -8,6 +8,7 @@ import ProfileHeader from "./profile/ProfileHeader";
 import PersonalSection from "./profile/PersonalSection";
 import MedicalSection from "./profile/MedicalSection";
 import TrainingSection from "./profile/TrainingSection";
+import { WrappedProfileCard } from "@/features/wrapped/WrappedProfileCard";
 import { useProfileImageUpload } from "./profile/useProfileImageUpload";
 import {
   readCachedProfile,
@@ -155,6 +156,8 @@ export default function TrainingProfile() {
 
         {/* Collapsible Sections */}
         <div className="px-4 space-y-3">
+          {/* Stability Wrapped 2026, guardado para verlo cuando quiera */}
+          <WrappedProfileCard />
           <PersonalSection {...sectionProps("personal")} />
           <MedicalSection {...sectionProps("medical")} />
           <TrainingSection {...sectionProps("training")} />

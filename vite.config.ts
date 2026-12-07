@@ -116,6 +116,11 @@ export default defineConfig(({ mode }) => ({
           "**/vendor-charts*.js",
           "**/index.es-*.js",
           "**/purify.es-*.js",
+          // Stability Wrapped 2026: solo se usa 2 semanas al año (R5).
+          "**/WrappedExperience-*.js",
+          "**/WrappedExperience-*.css",
+          "**/vendor-html-to-image*.js",
+          "**/anton-latin-*.woff2",
         ],
         cleanupOutdatedCaches: true,
         // Ambos en true: nuevo SW toma control inmediatamente
@@ -259,6 +264,10 @@ export default defineConfig(({ mode }) => ({
           // Supabase — always loaded (auth init)
           if (id.includes("node_modules/@supabase/")) {
             return "vendor-supabase";
+          }
+          // Imagen para compartir del Wrapped — solo al tocar "Compartir"
+          if (id.includes("node_modules/html-to-image/")) {
+            return "vendor-html-to-image";
           }
           // Router
           if (id.includes("node_modules/react-router")) {

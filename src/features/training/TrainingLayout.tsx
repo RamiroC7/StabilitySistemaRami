@@ -10,12 +10,14 @@ import {
   shouldShowVisitBadge,
 } from "@/features/training/news/newsStorageKeys";
 import { hasAnyUnseenNews } from "@/features/training/news/communityNews";
+import { WrappedGate } from "@/features/wrapped/WrappedGate";
+import { useWrappedProfileDot } from "@/features/wrapped/useWrappedProfileDot";
 
 const tabs: { label: string; icon: LucideIcon; path: string; showDot?: boolean }[] = [
   { label: "Inicio", icon: Home, path: "/entrenamiento" },
   { label: "Progreso", icon: BarChart2, path: "/entrenamiento/progreso" },
   { label: "Comunidad", icon: Users, path: "/entrenamiento/comunidad", showDot: true },
-  { label: "Perfil", icon: User, path: "/entrenamiento/perfil" },
+  { label: "Perfil", icon: User, path: "/entrenamiento/perfil", showDot: true },
 ];
 
 export default function TrainingLayout() {
@@ -30,6 +32,9 @@ export default function TrainingLayout() {
     () => shouldShowVisitBadge(NOSOTROS_VISITS_KEY) || hasAnyUnseenNews(),
   );
 
+  // Stability Wrapped: avisa que quedó guardado en el Perfil.
+  const showPerfilDot = useWrappedProfileDot();
+
   const activeTab = tabs.findIndex((t) => {
     if (t.path === "/entrenamiento") {
       return (
@@ -42,7 +47,8 @@ export default function TrainingLayout() {
 
   const navItems: NavItem[] = tabs.map((tab) => {
     const Icon = tab.icon;
-    const showDot = Boolean(tab.showDot && showComunidadDot);
+    const dotOn = tab.path === "/entrenamiento/perfil" ? showPerfilDot : showComunidadDot;
+    const showDot = Boolean(tab.showDot && dotOn);
     return {
       id: tab.path,
       label: tab.label,
@@ -50,7 +56,10 @@ export default function TrainingLayout() {
       icon: showDot ? (
         <span className="relative block">
           <Icon className="h-6 w-6" />
-          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-card" />
+          <span
+            className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-card"
+            {...(tab.path === "/entrenamiento/perfil" ? { "data-wr-profile-dot": "" } : {})}
+          />
         </span>
       ) : (
         <Icon />
@@ -97,6 +106,9 @@ export default function TrainingLayout() {
       >
         <Outlet />
       </main>
+
+      {/* Stability Wrapped 2026: se abre solo (una vez) si está disponible */}
+      <WrappedGate />
 
       {/* Bottom navigation — only shown on screens that aren't in the active workout flow */}
       <div
