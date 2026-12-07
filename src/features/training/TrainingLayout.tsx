@@ -9,6 +9,7 @@ import {
   NOSOTROS_VISITS_KEY,
   shouldShowVisitBadge,
 } from "@/features/training/news/newsStorageKeys";
+import { hasAnyUnseenNews } from "@/features/training/news/communityNews";
 import { WrappedGate } from "@/features/wrapped/WrappedGate";
 import { useWrappedProfileDot } from "@/features/wrapped/useWrappedProfileDot";
 
@@ -27,8 +28,8 @@ export default function TrainingLayout() {
   // fuera de este layout) y se remonta al volver al bottom nav — mismo
   // approach que TrainingCommunity para reflejar visitas frescas. Usa el
   // mismo contador que el puntito de "Nosotros" para que desaparezcan juntos.
-  const [showComunidadDot] = useState<boolean>(() =>
-    shouldShowVisitBadge(NOSOTROS_VISITS_KEY),
+  const [showComunidadDot] = useState<boolean>(
+    () => shouldShowVisitBadge(NOSOTROS_VISITS_KEY) || hasAnyUnseenNews(),
   );
 
   // Stability Wrapped: avisa que quedó guardado en el Perfil.
