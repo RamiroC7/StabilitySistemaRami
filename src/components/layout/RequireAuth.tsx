@@ -1,61 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/authStore";
+import { AppSplash } from "./AppSplash";
 
 // Timeout máximo para evitar pantalla de carga infinita.
 // 10 s: iOS puede suspender la red al volver de segundo plano;
 // Supabase necesita tiempo extra para rehidratar la sesión.
 const AUTH_TIMEOUT_MS = 10000;
-
-function AuthLoadingScreen() {
-  return (
-    <div
-      className="flex flex-col items-center justify-center min-h-screen w-full"
-      style={{ background: "#ffffff" }}
-    >
-      {/* Logo — mismo asset que genera el splash estático de iOS */}
-      <img
-        src="/logo-nuevo-sinfondo.svg"
-        width={209}
-        height={213}
-        alt="Stability"
-        style={{ width: "55vw", maxWidth: 280, height: "auto" }}
-      />
-
-      {/* Indicador de carga sutil — barra fina en la parte inferior */}
-      <div
-        style={{
-          position: "fixed",
-          bottom: 48,
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: 80,
-          height: 2,
-          background: "rgba(0,0,0,0.08)",
-          borderRadius: 99,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            height: "100%",
-            width: "40%",
-            background: "rgba(0,0,0,0.2)",
-            borderRadius: 99,
-            animation: "splashBar 1.6s ease-in-out infinite",
-          }}
-        />
-      </div>
-
-      <style>{`
-        @keyframes splashBar {
-          0%   { transform: translateX(-100%); }
-          100% { transform: translateX(250%); }
-        }
-      `}</style>
-    </div>
-  );
-}
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -95,7 +46,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   // Esperar mientras se inicializa la autenticación
   if (isInitializing) {
-    return <AuthLoadingScreen />;
+    return <AppSplash />;
   }
 
   // Zustand con persist hidrata el estado sincrónicamente desde localStorage

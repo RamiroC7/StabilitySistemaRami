@@ -39,6 +39,7 @@ import { supabase } from "@/lib/supabase";
 import { formatDateLocal } from "@/lib/utils";
 import { detectRpeAlert } from "@/lib/rpeHelpers";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
+import { WrappedCoachButton } from "@/features/wrapped/WrappedCoachButton";
 
 // Regla R1/R2: lo que solo se usa al abrir una pestana o un modal se carga
 // recien en ese momento (sale del chunk inicial de esta pantalla).
@@ -1243,6 +1244,11 @@ export default function StudentProfile() {
                         ? `${calculateAge(student.birthDate)} años`
                         : "Edad no especificada"}
                     </p>
+                    {studentId && (
+                      <div className="mb-4">
+                        <WrappedCoachButton studentId={studentId} />
+                      </div>
+                    )}
 
                     <div className="w-full space-y-3 mb-6">
                       <div className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400">

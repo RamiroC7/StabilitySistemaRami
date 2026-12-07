@@ -1,0 +1,126 @@
+/* Stability Wrapped 2026 — sistema visual (variante 1B "Póster Impacto").
+   Todo queda dentro de .wr-root para no afectar al resto de la app. */
+
+.wr-root { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.wr-root *, .wr-root *::before, .wr-root *::after { box-sizing: border-box; }
+.wr-anton { font-family: Anton, Impact, "Arial Narrow", sans-serif; font-weight: 400; }
+
+.wr-slide { position: relative; width: 360px; overflow: hidden; color: #fff; }
+.wr-chip { display: inline-block; align-self: flex-start; padding: 6px 10px; border-radius: 3px; font-size: 11px; font-weight: 800; letter-spacing: .18em; line-height: 1.2; white-space: nowrap; }
+/* Sin transiciones: con "reducir movimiento" index.css pone transition-duration
+   a todo (transition-property es "all" por defecto) y FitText mediría el
+   tamaño anterior mientras dura la transición. */
+.wr-fit { display: block; overflow: hidden; transition-property: none; }
+.wr-fit[data-lines="1"] { white-space: nowrap; }
+.wr-fit[data-lines="1"][data-clamped="1"] { text-overflow: ellipsis; }
+.wr-fit[data-clamped="1"]:not([data-lines="1"]) { display: -webkit-box; -webkit-box-orient: vertical; }
+.wr-clamp1 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.wr-clamp2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow-wrap: anywhere; }
+
+.w-dots { background-image: radial-gradient(rgba(255,255,255,.09) 1.2px, transparent 1.3px); background-size: 9px 9px; animation: wDots 9s linear infinite; }
+.w-dots-dark { background-image: radial-gradient(rgba(10,14,26,.09) 1.2px, transparent 1.3px); background-size: 9px 9px; animation: wDots 9s linear infinite; }
+@keyframes wDots { from { background-position: 0 0 } to { background-position: 90px 90px } }
+
+/* microanimaciones continuas */
+@keyframes wFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes wShine { 0% { transform: translateX(-160%) skewX(-20deg) } 55%,100% { transform: translateX(420%) skewX(-20deg) } }
+@keyframes wDraw { 0% { stroke-dashoffset: 1200 } 70%,100% { stroke-dashoffset: 0 } }
+@keyframes wBeat { 0%,100% { transform: scale(1) } 12% { transform: scale(1.08) } 24% { transform: scale(1) } 36% { transform: scale(1.05) } }
+.w-float { animation: wFloat 3.2s ease-in-out infinite; }
+.w-shine { position: relative; overflow: hidden; }
+.w-shine::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent); animation: wShine 3.6s ease-in-out 1.4s infinite; pointer-events: none; }
+.w-draw { stroke-dasharray: 1200; animation: wDraw 3.2s ease-in-out infinite; }
+.w-beat { animation: wBeat 1.3s ease-in-out infinite; }
+
+@keyframes wSlam { 0% { opacity: 0; transform: scale(2.6) } 55% { opacity: 1; transform: scale(.94) } 72% { transform: scale(1.03) } 100% { opacity: 1; transform: none } }
+@keyframes wShake { 0%,100% { transform: none } 20% { transform: translate(-4px,3px) } 40% { transform: translate(4px,-3px) } 60% { transform: translate(-2px,2px) } 80% { transform: translate(2px,-1px) } }
+@keyframes wFlash { 0% { opacity: 0 } 12% { opacity: .85 } 100% { opacity: 0 } }
+@keyframes wTape { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes wInL { from { transform: translateX(-110%) } to { transform: none } }
+@keyframes wInR { from { transform: translateX(110%) } to { transform: none } }
+@keyframes wRise { from { opacity: 0; transform: translateY(36px) } to { opacity: 1; transform: none } }
+@keyframes wGrowY { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+@keyframes wGrowX { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@keyframes wWipe { from { clip-path: polygon(0 0,0 0,0 100%,0 100%) } to { clip-path: polygon(0 0,100% 0,100% 100%,0 100%) } }
+@keyframes wPop { 0% { opacity: 0; transform: scale(.3) rotate(-8deg) } 65% { opacity: 1; transform: scale(1.1) rotate(2deg) } 100% { opacity: 1; transform: none } }
+@keyframes wPulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+@keyframes wBlink { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+@keyframes wSpin { to { transform: rotate(360deg) } }
+@keyframes wSheetUp { from { transform: translateY(100%) } to { transform: none } }
+@keyframes wFadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+.w-slam { animation: wSlam .7s cubic-bezier(.2,.9,.3,1) .35s both; }
+.w-shake { animation: wShake .35s linear .75s both; }
+.w-flash { opacity: 0; animation: wFlash .9s ease-out .65s both; pointer-events: none; }
+.w-tape { display: inline-block; animation: wTape 16s linear infinite; }
+.w-tape-rev { display: inline-block; animation: wTape 16s linear infinite reverse; }
+.w-inL { animation: wInL .7s cubic-bezier(.2,.8,.2,1) both; }
+.w-inR { animation: wInR .7s cubic-bezier(.2,.8,.2,1) both; }
+.w-rise { animation: wRise .8s cubic-bezier(.2,.8,.2,1) both; }
+.w-growY { transform-origin: bottom; animation: wGrowY .9s cubic-bezier(.2,.8,.2,1) both; }
+.w-growX { transform-origin: left; animation: wGrowX 1.1s cubic-bezier(.2,.8,.2,1) both; }
+.w-wipe { animation: wWipe 1.1s cubic-bezier(.7,0,.2,1) .5s both; }
+.w-pop { animation: wPop .75s cubic-bezier(.2,.8,.2,1) both; }
+.w-pulse { animation: wPulse 2.4s ease-in-out infinite; }
+.w-blink { animation: wBlink 1.2s ease-in-out infinite; }
+.w-spin { animation: wSpin 14s linear infinite; }
+
+.d1 { animation-delay: .15s } .d2 { animation-delay: .3s } .d3 { animation-delay: .45s } .d4 { animation-delay: .6s }
+.d5 { animation-delay: .75s } .d6 { animation-delay: .9s } .d7 { animation-delay: 1.05s } .d8 { animation-delay: 1.2s }
+
+/* pausa (dedo apoyado, hoja de compartir, segundo plano) */
+.wr-root.is-paused .wr-slide *,
+.wr-root.is-paused .wr-slide *::before,
+.wr-root.is-paused .wr-slide *::after,
+.wr-root.is-paused .wr-slide { animation-play-state: paused !important; }
+
+/* imagen para compartir y "reducir movimiento": todo en su estado final */
+.wr-static, .wr-static *, .wr-static *::before, .wr-static *::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .wr-root .wr-slide, .wr-root .wr-slide *, .wr-root .wr-slide *::before, .wr-root .wr-slide *::after { animation: none !important; }
+}
+
+/* reproductor */
+.wr-overlay { position: fixed; inset: 0; z-index: 200; background: #05070d; padding: env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px); display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; animation: wFadeIn .25s ease-out both; }
+.wr-seg { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; }
+.wr-seg > i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); }
+.wr-sheet { animation: wSheetUp .32s cubic-bezier(.2,.8,.2,1) both; }
+.wr-iconbtn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.wr-iconbtn:focus-visible, .wr-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wr-btn { cursor: pointer; border: 0; font-family: inherit; }
+
+/* transiciones entre slides (WrappedPlayer). Solo transform/opacity/clip-path. */
+.wr-stage, .wr-layer { position: absolute; inset: 0; }
+.wr-out { z-index: 1; pointer-events: none; }
+.wr-in { z-index: 2; }
+
+/* barrido: franja roja en diagonal que va descubriendo la slide nueva */
+@keyframes wTWipeIn { from { clip-path: polygon(0 0, 0 0, -22% 100%, 0 100%) } to { clip-path: polygon(0 0, 122% 0, 100% 100%, 0 100%) } }
+@keyframes wTSweep { from { transform: translateX(-140px) skewX(-12deg) } to { transform: translateX(460px) skewX(-12deg) } }
+@keyframes wTDim { to { transform: scale(.94); opacity: .45 } }
+.wr-t-barrido .wr-in { animation: wTWipeIn .52s cubic-bezier(.7,0,.25,1) both; }
+.wr-t-barrido .wr-out { animation: wTDim .52s ease-in both; }
+.wr-sweep { position: absolute; z-index: 3; top: -12%; bottom: -12%; left: 0; width: 70px; background: #d62f2f; box-shadow: 10px 0 0 #fff; pointer-events: none; animation: wTSweep .52s cubic-bezier(.7,0,.25,1) both; }
+
+/* zoom: la anterior se aleja girando, la nueva entra desde grande */
+@keyframes wTZoomOut { to { transform: scale(.8) rotate(-4deg); opacity: 0 } }
+@keyframes wTZoomIn { from { transform: scale(1.22); opacity: 0 } to { transform: none; opacity: 1 } }
+.wr-t-zoom .wr-out { animation: wTZoomOut .42s cubic-bezier(.5,0,.75,0) both; }
+.wr-t-zoom .wr-in { animation: wTZoomIn .5s cubic-bezier(.2,.9,.3,1) .06s both; }
+
+/* empuje: la nueva sube desde abajo con una leve inclinación */
+@keyframes wTPushIn { from { transform: translateY(102%) rotate(5deg) } to { transform: none } }
+@keyframes wTPushOut { to { transform: translateY(-16%) scale(.92); opacity: .25 } }
+.wr-t-empuje .wr-in { transform-origin: left bottom; animation: wTPushIn .55s cubic-bezier(.2,.85,.25,1) both; }
+.wr-t-empuje .wr-out { animation: wTPushOut .55s cubic-bezier(.4,0,.6,1) both; }
+
+/* atrás: más corta, de costado */
+@keyframes wTBackIn { from { transform: translateX(-28%); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes wTBackOut { to { transform: translateX(22%); opacity: 0 } }
+.wr-t-atras .wr-in { animation: wTBackIn .36s cubic-bezier(.2,.8,.2,1) both; }
+.wr-t-atras .wr-out { animation: wTBackOut .36s ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-stage .wr-in, .wr-stage .wr-out, .wr-sweep { animation: none !important; }
+  .wr-sweep, .wr-out { display: none; }
+}
