@@ -46,14 +46,27 @@ function Tape({ text, top, rotate, bg, color, reverse }: { text: string; top: st
   );
 }
 
-export function WrappedLoading() {
+/** `leaving`: se desvanece mostrando la primera slide, que ya está debajo. */
+export function WrappedLoading({ leaving = false, fadeMs = 450 }: { leaving?: boolean; fadeMs?: number }) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label="Armando tu Wrapped 2026"
-      data-wr-loading=""
-      style={{ position: "fixed", inset: 0, zIndex: 200, background: NAVY, color: "#fff", overflow: "hidden", fontFamily: "Inter, system-ui, sans-serif" }}
+      aria-hidden={leaving || undefined}
+      data-wr-loading={leaving ? "leaving" : ""}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 210,
+        background: NAVY,
+        color: "#fff",
+        overflow: "hidden",
+        fontFamily: "Inter, system-ui, sans-serif",
+        opacity: leaving ? 0 : 1,
+        transition: `opacity ${fadeMs}ms ease`,
+        pointerEvents: leaving ? "none" : undefined,
+      }}
     >
       <style>{CSS}</style>
       <div

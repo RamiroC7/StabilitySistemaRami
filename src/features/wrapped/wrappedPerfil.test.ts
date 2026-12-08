@@ -17,7 +17,7 @@ vi.mock("./statusApi", async (orig) => {
 
 import { parseStatus, fetchWrappedStatus } from "./statusApi";
 import { isReleased, isWithinWindow, WRAPPED_PREVIEW_STUDENT_IDS } from "./config";
-import { useWrappedStore, wasEligibleOnDevice } from "./wrappedStore";
+import { useWrappedStore, wasEligibleOnDevice, wasSeenOnDevice } from "./wrappedStore";
 
 // 12:00 en Córdoba (UTC-3) de cada día.
 const at = (ymd: string) => new Date(`${ymd}T15:00:00Z`);
@@ -81,6 +81,16 @@ describe("wrappedStore.loadStatus", () => {
     await useWrappedStore.getState().loadStatus("u1");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(wasEligibleOnDevice("u1")).toBe(true);
+  });
+
+  it("si el servidor dice que no lo vio (se reseteó), olvida el visto y el puntito del dispositivo", async () => {
+    vi.useFakeTimers({ now: at("2026-12-10"), toFake: ["Date"] });
+    localStorage.setItem("stability-wrapped-2026-seen:u1", "1");
+    localStorage.setItem("stability-wrapped-2026-profile-visited:u1", "1");
+    fetchMock.mockResolvedValue({ eligible: true, available: true, featured: true, seen: false, sessions: 30 });
+    await useWrappedStore.getState().loadStatus("u1");
+    expect(wasSeenOnDevice("u1")).toBe(false);
+    expect(localStorage.getItem("stability-wrapped-2026-profile-visited:u1")).toBeNull();
   });
 
   it("si deja de ser elegible lo olvida", async () => {

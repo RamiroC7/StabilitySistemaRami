@@ -26,6 +26,17 @@ export function parseStatus(raw: unknown): WrappedStatus {
   };
 }
 
+/**
+ * El Wrapped completo, SIN validar (zod vive en el chunk diferido). Lo pide el
+ * gate apenas decide abrirlo, en paralelo con la descarga del código, para no
+ * encadenar "bajar chunk → recién ahí pedir los datos". Lo valida la experiencia.
+ */
+export async function fetchWrappedRaw(): Promise<unknown> {
+  const { data, error } = await supabase.rpc("get_wrapped_2026");
+  if (error) throw error;
+  return data;
+}
+
 /** Consulta liviana: ¿tiene Wrapped, está disponible, ya lo vio? */
 export async function fetchWrappedStatus(): Promise<WrappedStatus> {
   const { data, error } = await supabase.rpc("get_wrapped_2026_status");
