@@ -143,6 +143,54 @@ test.describe("Stability Wrapped 2026", () => {
     expect(chunkDone === 0 || wrappedAsked <= chunkDone).toBe(true);
   });
 
+  test("música: arranca al pasar de slide, se pausa al mantener y se silencia", async ({ page }) => {
+    await page.clock.setFixedTime(IN_WINDOW);
+    await seedSession(page, "student", IN_WINDOW);
+    await mockSupabase(page);
+    await mockWrapped(page, WRAPPED_FIXTURES.tipico);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __ac: AudioContext[]; AudioContext: typeof AudioContext };
+      w.__ac = [];
+      const Orig = w.AudioContext;
+      w.AudioContext = class extends Orig {
+        constructor(o?: AudioContextOptions) {
+          super(o);
+          w.__ac.push(this);
+        }
+      } as typeof AudioContext;
+    });
+    const acState = () => page.evaluate(() => (window as unknown as { __ac: AudioContext[] }).__ac.map((c) => c.state));
+
+    await page.goto("/entrenamiento");
+    const player = page.locator("[data-wr-player]");
+    await expect(player).toBeVisible({ timeout: 15_000 });
+    // En la slide 1 todavía no suena nada.
+    expect(await acState()).toEqual([]);
+
+    await page.keyboard.press("ArrowRight");
+    await expect(player).toHaveAttribute("data-wr-slide-n", "2");
+    await expect.poll(acState).toEqual(["running"]);
+
+    // Mantener apretado pausa la música; al soltar sigue.
+    const box = (await player.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect.poll(acState).toEqual(["suspended"]);
+    await page.mouse.up();
+    await expect.poll(acState).toEqual(["running"]);
+
+    // Silenciar se recuerda en el dispositivo.
+    const mute = page.locator('[data-wr-action="mute"]');
+    await expect(mute).toHaveAttribute("aria-pressed", "false");
+    await mute.click();
+    await expect(mute).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => localStorage.getItem("stability-wrapped-muted"))).toBe("1");
+
+    // Al cerrar se libera el audio.
+    await page.getByRole("button", { name: "Cerrar" }).first().click();
+    await expect.poll(acState).toEqual(["closed"]);
+  });
+
   test("ya visto: no se abre solo", async ({ page }) => {
     await page.clock.setFixedTime(IN_WINDOW);
     await seedSession(page, "student", IN_WINDOW);
