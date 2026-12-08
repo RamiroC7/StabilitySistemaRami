@@ -24,7 +24,7 @@ export function WrappedProfileCard() {
   const dot = useWrappedProfileDot();
 
   const isStudent = role === "student" && !!userId;
-  const released = isReleased();
+  const released = isReleased(new Date(), userId);
   const knownEligible = useMemo(() => (userId ? wasEligibleOnDevice(userId) : false), [userId]);
 
   useEffect(() => {

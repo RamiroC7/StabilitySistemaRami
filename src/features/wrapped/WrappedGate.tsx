@@ -38,7 +38,7 @@ export function WrappedGate() {
 
   const isStudent = role === "student" && !!userId;
   const seenOnDevice = useMemo(() => (userId ? wasSeenOnDevice(userId) : false), [userId]);
-  const inWindow = isWithinWindow();
+  const inWindow = isWithinWindow(new Date(), userId);
   const shouldAutoOpen = !!status && status.eligible && status.featured && !status.seen && !autoOpened;
   const waiting = isStudent && !checked && !autoOpened && !seenOnDevice && !splashExpired && inWindow;
 
