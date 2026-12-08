@@ -16,7 +16,7 @@ vi.mock("./statusApi", async (orig) => {
 });
 
 import { parseStatus, fetchWrappedStatus } from "./statusApi";
-import { isReleased, isWithinWindow } from "./config";
+import { isReleased, isWithinWindow, WRAPPED_PREVIEW_STUDENT_IDS } from "./config";
 import { useWrappedStore, wasEligibleOnDevice } from "./wrappedStore";
 
 // 12:00 en Córdoba (UTC-3) de cada día.
@@ -39,6 +39,22 @@ describe("isReleased", () => {
   it("después de la ventana sigue disponible", () => {
     expect(isReleased(at("2027-01-10"))).toBe(true);
     expect(isWithinWindow(at("2027-01-10"))).toBe(false);
+  });
+});
+
+describe("vista previa (solo la cuenta de prueba)", () => {
+  const PREVIEW = WRAPPED_PREVIEW_STUDENT_IDS[0];
+  it("hay una sola cuenta en la vista previa", () => expect(WRAPPED_PREVIEW_STUDENT_IDS).toHaveLength(1));
+  it("la cuenta de prueba lo ve desde el 7/12", () => {
+    expect(isReleased(at("2026-12-07"), PREVIEW)).toBe(true);
+    expect(isWithinWindow(at("2026-12-07"), PREVIEW)).toBe(true);
+    expect(isReleased(at("2026-12-06"), PREVIEW)).toBe(false);
+  });
+  it("cualquier otro alumno sigue esperando al 8/12", () => {
+    for (const other of ["otro-alumno", "6e9824d6-33e8-4593-bf00-591f3fb4b4f4", "", null, undefined]) {
+      expect(isReleased(at("2026-12-07"), other)).toBe(false);
+      expect(isWithinWindow(at("2026-12-07"), other)).toBe(false);
+    }
   });
 });
 

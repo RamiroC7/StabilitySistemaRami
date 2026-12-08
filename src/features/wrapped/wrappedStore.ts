@@ -88,7 +88,7 @@ export const useWrappedStore = create<WrappedState>((set, get) => ({
     // Otro usuario en el mismo dispositivo: se descarta lo anterior.
     if (get().userId !== userId) set({ userId, status: null, checked: false, autoOpened: false, open: false, profileDotCleared: false });
     if (get().status || get().loading) return;
-    if (!isReleased()) {
+    if (!isReleased(new Date(), userId)) {
       set({ checked: true });
       return;
     }

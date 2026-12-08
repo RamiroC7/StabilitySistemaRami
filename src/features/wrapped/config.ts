@@ -27,13 +27,25 @@ export function todayInCordoba(now: Date = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Vista previa: cuentas de alumno de prueba que lo ven desde el 7/12 (un día
+ * antes que el resto). Tiene que coincidir con la migración
+ * 20261207180000_wrapped_2026_vista_previa.sql (el servidor valida igual).
+ */
+export const WRAPPED_PREVIEW_STUDENT_IDS: readonly string[] = ["6e9824d6-33e8-4593-bf00-591f3fb4b4f3"];
+export const WRAPPED_PREVIEW_FROM = "2026-12-07";
+
+function availableFrom(userId?: string | null): string {
+  return userId && WRAPPED_PREVIEW_STUDENT_IDS.includes(userId) ? WRAPPED_PREVIEW_FROM : WRAPPED_AVAILABLE_FROM;
+}
+
 /** Desde el 8/12/2026 (Córdoba) el Wrapped se puede abrir; no vence (queda en el perfil). */
-export function isReleased(now: Date = new Date()): boolean {
-  return todayInCordoba(now) >= WRAPPED_AVAILABLE_FROM;
+export function isReleased(now: Date = new Date(), userId?: string | null): boolean {
+  return todayInCordoba(now) >= availableFrom(userId);
 }
 
 /** Ventana de lanzamiento: apertura automática y tarjeta del Inicio. */
-export function isWithinWindow(now: Date = new Date()): boolean {
+export function isWithinWindow(now: Date = new Date(), userId?: string | null): boolean {
   const today = todayInCordoba(now);
-  return today >= WRAPPED_AVAILABLE_FROM && today <= WRAPPED_AVAILABLE_TO;
+  return today >= availableFrom(userId) && today <= WRAPPED_AVAILABLE_TO;
 }
