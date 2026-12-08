@@ -23,7 +23,7 @@ export function Slide11({ d, mode, height }: SlideProps) {
           <div className="w-rise d1" style={{ marginTop: 10 }}>
             <FitText className="wr-anton" max={120} min={64} lh={0.9} style={{ color: C.slate }}>{fmtInt(topNum)}</FitText>
           </div>
-          <div className="w-rise d2 wr-anton wr-clamp1" style={{ fontSize: 26, lineHeight: 1.05, color: C.slate }}>{topLine}</div>
+          <div className="w-rise d2 wr-anton wr-clamp1" style={{ fontSize: 26, lineHeight: 1.05, color: C.slate, marginTop: 4 }}>{topLine}</div>
         </div>
         <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke={C.slate} strokeWidth="3" strokeLinecap="round" style={{ marginTop: 34, flexShrink: 0 }} aria-hidden="true">
           {bajon ? (
