@@ -27,6 +27,14 @@ export function useModalFocusTrap({
 }: UseModalFocusTrapOptions) {
   const triggerElementRef = useRef<HTMLElement | null>(null);
 
+  // onClose en ref: los callers suelen pasar funciones inline (nueva identidad en cada
+  // render). Si fuera dependencia del efecto, cada re-render reiniciaría el foco inicial
+  // y lo mandaría al primer elemento (el botón de cerrar).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   // Keydown handler: Escape & Focus Trap (Tab / Shift+Tab)
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -35,7 +43,7 @@ export function useModalFocusTrap({
       if (e.key === "Escape" && !disableEscape) {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -76,7 +84,7 @@ export function useModalFocusTrap({
         }
       }
     },
-    [isOpen, onClose, containerRef, disableEscape]
+    [isOpen, containerRef, disableEscape]
   );
 
   useEffect(() => {
