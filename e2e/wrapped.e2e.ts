@@ -98,6 +98,51 @@ test.describe("Stability Wrapped 2026", () => {
     await expect(dot).toHaveCount(0);
   });
 
+  test("pantalla de carga completa, datos en paralelo y fundido a la primera slide", async ({ page }) => {
+    await page.clock.setFixedTime(IN_WINDOW);
+    await seedSession(page, "student", IN_WINDOW);
+    await mockSupabase(page);
+    const calls = await mockWrapped(page, WRAPPED_FIXTURES.tipico);
+    // Los datos se piden apenas se decide abrirlo, sin esperar al código del Wrapped.
+    let chunkDone = 0;
+    let wrappedAsked = 0;
+    page.on("requestfinished", (r) => {
+      if (!chunkDone && /WrappedExperience-[^/]*\.js$/.test(r.url())) chunkDone = Date.now();
+    });
+    page.on("request", (r) => {
+      if (!wrappedAsked && /\/rpc\/get_wrapped_2026(\?|$)/.test(r.url())) wrappedAsked = Date.now();
+    });
+
+    // Tiempos medidos dentro de la página (el sondeo de Playwright llega tarde).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __wrT: Record<string, number> };
+      w.__wrT = {};
+      new MutationObserver(() => {
+        const t = performance.now();
+        if (!w.__wrT.loading && document.querySelector("[data-wr-loading]")) w.__wrT.loading = t;
+        if (!w.__wrT.player && document.querySelector("[data-wr-player]")) w.__wrT.player = t;
+        if (!w.__wrT.leaving && document.querySelector('[data-wr-loading="leaving"]')) w.__wrT.leaving = t;
+        if (w.__wrT.leaving && !w.__wrT.gone && !document.querySelector("[data-wr-loading]")) w.__wrT.gone = t;
+      }).observe(document, { childList: true, subtree: true, attributes: true });
+    });
+
+    await page.goto("/entrenamiento");
+    const loading = page.locator("[data-wr-loading]");
+    const player = page.locator("[data-wr-player]");
+    await expect(player).toBeVisible({ timeout: 15_000 });
+    await expect(loading).toHaveCount(0);
+    const t = await page.evaluate(() => (window as unknown as { __wrT: Record<string, number> }).__wrT);
+    // La carga se ve completa (≥ 3,5 s) y el reproductor recién aparece debajo al final...
+    expect(t.player - t.loading).toBeGreaterThanOrEqual(3_400);
+    // ...y la carga se funde encima de la primera slide (no un corte seco).
+    expect(t.leaving).toBeGreaterThanOrEqual(t.player);
+    expect(t.gone - t.leaving).toBeGreaterThanOrEqual(350);
+    await expect(player).toHaveAttribute("data-wr-slide-n", "1");
+    expect(calls.wrapped).toBe(1);
+    expect(wrappedAsked).toBeGreaterThan(0);
+    expect(chunkDone === 0 || wrappedAsked <= chunkDone).toBe(true);
+  });
+
   test("ya visto: no se abre solo", async ({ page }) => {
     await page.clock.setFixedTime(IN_WINDOW);
     await seedSession(page, "student", IN_WINDOW);

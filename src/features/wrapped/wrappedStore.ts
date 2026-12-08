@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { fetchWrappedStatus, type WrappedStatus } from "./statusApi";
+import { fetchWrappedRaw, fetchWrappedStatus, type WrappedStatus } from "./statusApi";
 import { isReleased } from "./config";
 
 /** "Ya lo vio" guardado en el dispositivo: evita esperar la consulta al abrir la app. */
@@ -44,6 +44,20 @@ export function wasProfileVisited(userId: string): boolean {
   }
 }
 
+/**
+ * El servidor dice que todavía no lo vio (nunca lo marcó, o se reseteó): se
+ * olvida el "visto" y el "entró al Perfil" del dispositivo, así el puntito
+ * vuelve a funcionar desde cero después de verlo.
+ */
+function forgetSeen(userId: string) {
+  try {
+    localStorage.removeItem(seenKey(userId));
+    localStorage.removeItem(profileVisitedKey(userId));
+  } catch {
+    // sin localStorage: no hay nada que olvidar
+  }
+}
+
 function rememberSeen(userId: string | null) {
   if (!userId) return;
   try {
@@ -67,11 +81,23 @@ interface WrappedState {
   /** Ya se abrió solo en esta sesión (no se repite al cambiar de pestaña). */
   autoOpened: boolean;
   open: boolean;
+  /** Pantalla de carga encima del Wrapped: "on" → "leaving" (fundido) → "off". */
+  loader: "on" | "leaving" | "off";
+  /** performance.now() en que se abrió: desde ahí cuenta el mínimo de la pantalla de carga. */
+  openedAt: number;
+  /** Esta apertura fue la automática (pantalla de carga completa) o desde el Perfil. */
+  openedAuto: boolean;
+  /** Datos del Wrapped pedidos al abrir (en paralelo al chunk); se reusan si lo vuelve a abrir. */
+  prefetched: Promise<unknown> | null;
   /** Se apagó el puntito del Perfil en esta sesión (espejo del localStorage, para re-render). */
   profileDotCleared: boolean;
   loadStatus: (userId: string) => Promise<void>;
   openWrapped: (auto?: boolean) => void;
   closeWrapped: () => void;
+  /** Los datos están listos: empieza el fundido de la pantalla de carga. */
+  revealWrapped: () => void;
+  /** Terminó el fundido. */
+  finishReveal: () => void;
   markSeenLocal: () => void;
   markProfileVisited: (userId: string) => void;
 }
@@ -83,10 +109,14 @@ export const useWrappedStore = create<WrappedState>((set, get) => ({
   checked: false,
   autoOpened: false,
   open: false,
+  loader: "off",
+  openedAt: 0,
+  openedAuto: false,
+  prefetched: null,
   profileDotCleared: false,
   loadStatus: async (userId) => {
     // Otro usuario en el mismo dispositivo: se descarta lo anterior.
-    if (get().userId !== userId) set({ userId, status: null, checked: false, autoOpened: false, open: false, profileDotCleared: false });
+    if (get().userId !== userId) set({ userId, status: null, checked: false, autoOpened: false, open: false, loader: "off", prefetched: null, profileDotCleared: false });
     if (get().status || get().loading) return;
     if (!isReleased(new Date(), userId)) {
       set({ checked: true });
@@ -98,6 +128,7 @@ export const useWrappedStore = create<WrappedState>((set, get) => ({
       if (get().userId === userId) {
         set({ status });
         if (status.seen) rememberSeen(userId);
+        else forgetSeen(userId);
         rememberEligible(userId, status.eligible && status.available);
       }
     } catch (err) {
@@ -106,8 +137,24 @@ export const useWrappedStore = create<WrappedState>((set, get) => ({
       set({ loading: false, checked: true });
     }
   },
-  openWrapped: (auto = false) => set({ open: true, autoOpened: get().autoOpened || auto }),
-  closeWrapped: () => set({ open: false }),
+  openWrapped: (auto = false) => {
+    let prefetched = get().prefetched;
+    if (!prefetched) {
+      prefetched = fetchWrappedRaw();
+      // Si falla, la próxima apertura vuelve a pedirlo (la experiencia maneja el error).
+      prefetched.catch(() => {
+        if (get().prefetched === prefetched) set({ prefetched: null });
+      });
+    }
+    set({ open: true, autoOpened: get().autoOpened || auto, loader: "on", openedAt: performance.now(), openedAuto: auto, prefetched });
+  },
+  closeWrapped: () => set({ open: false, loader: "off" }),
+  revealWrapped: () => {
+    if (get().loader === "on") set({ loader: "leaving" });
+  },
+  finishReveal: () => {
+    if (get().loader === "leaving") set({ loader: "off" });
+  },
   markSeenLocal: () => {
     const s = get().status;
     rememberSeen(get().userId);
