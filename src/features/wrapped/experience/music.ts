@@ -45,6 +45,79 @@ const MELODY: [number, number, number][][] = [
 
 type Ctx = AudioContext;
 
+/**
+ * iPhone: el audio de Web Audio respeta el botón de silencio. Para que suene
+ * como contenido (igual que un video):
+ *  - iOS 17+ (Safari): Audio Session API → `navigator.audioSession.type = "playback"`.
+ *  - iOS anteriores: un <audio> mudo en loop (los elementos multimedia usan la
+ *    categoría "reproducción", y Web Audio pasa a esa categoría con él).
+ * Se pide al arrancar o reactivar el sonido (dentro del toque) y se suelta al
+ * silenciar o cerrar.
+ */
+type AudioSessionNav = Navigator & { audioSession?: { type: string } };
+let keepAlive: HTMLAudioElement | null = null;
+let silentUrl: string | null = null;
+
+export function isIOS(nav: Navigator = navigator): boolean {
+  return /iP(hone|ad|od)/.test(nav.userAgent) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
+}
+
+/** WAV mudo de 0,25 s (8 kHz, 16 bits), generado una vez. */
+function silentWav(): string {
+  if (silentUrl) return silentUrl;
+  const samples = 2000;
+  const buf = new ArrayBuffer(44 + samples * 2);
+  const v = new DataView(buf);
+  const w = (o: number, s: string) => [...s].forEach((ch, k) => v.setUint8(o + k, ch.charCodeAt(0)));
+  w(0, "RIFF");
+  v.setUint32(4, 36 + samples * 2, true);
+  w(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 16000, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  w(36, "data");
+  v.setUint32(40, samples * 2, true);
+  silentUrl = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  return silentUrl;
+}
+
+export function claimPlaybackSession(nav: AudioSessionNav = navigator) {
+  if (nav.audioSession) {
+    try {
+      nav.audioSession.type = "playback";
+    } catch {
+      // navegador que no lo permite: sigue como antes
+    }
+    return;
+  }
+  if (!isIOS(nav)) return;
+  try {
+    if (!keepAlive) {
+      keepAlive = new Audio(silentWav());
+      keepAlive.loop = true;
+      keepAlive.setAttribute("playsinline", "");
+    }
+    void keepAlive.play().catch(() => undefined);
+  } catch {
+    // sin <audio>: sigue como antes
+  }
+}
+
+export function releasePlaybackSession(nav: AudioSessionNav = navigator) {
+  if (nav.audioSession) {
+    try {
+      nav.audioSession.type = "auto";
+    } catch {
+      // nada
+    }
+  }
+  keepAlive?.pause();
+}
+
 export class WrappedMusic {
   private ctx: Ctx | null = null;
   private master: GainNode | null = null;
@@ -90,6 +163,7 @@ export class WrappedMusic {
     this.sfx = ctx.createGain();
     this.sfx.gain.value = SFX_VOL;
     this.sfx.connect(this.master);
+    if (!this.muted) claimPlaybackSession();
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -126,6 +200,7 @@ export class WrappedMusic {
       void this.ctx.suspend().catch(() => undefined);
     } else {
       void this.ctx.resume().catch(() => undefined);
+      if (!this.muted) claimPlaybackSession();
       this.nextT = Math.max(this.nextT, this.ctx.currentTime + 0.05);
       this.runScheduler();
     }
@@ -133,6 +208,10 @@ export class WrappedMusic {
 
   setMuted(m: boolean) {
     this.muted = m;
+    if (this.ctx && !this.disposed) {
+      if (m) releasePlaybackSession();
+      else claimPlaybackSession();
+    }
     if (!this.ctx || !this.master) return;
     const t = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
@@ -154,6 +233,7 @@ export class WrappedMusic {
     if (this.disposed) return;
     this.disposed = true;
     this.stopScheduler();
+    if (this.ctx) releasePlaybackSession();
     const ctx = this.ctx;
     if (!ctx || !this.master) return;
     const t = ctx.currentTime;
