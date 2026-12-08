@@ -6,6 +6,7 @@ import { ShareSheet } from "./ShareSheet";
 import { warmShareImage } from "./renderShareImage";
 import { ShareIcon } from "./parts";
 import { FrameFootContext } from "./frameFoot";
+import { HIT_SLIDES, readMuted, saveMuted, WrappedMusic } from "./music";
 
 interface PlayerProps {
   d: WrappedData;
@@ -111,6 +112,27 @@ export function WrappedPlayer({ d, viewer, onClose, onReachEnd }: PlayerProps) {
   const isLast = pos === slides.length - 1;
   const paused = held || sheetOpen || hidden;
 
+  // Música (épica, generada en vivo). Arranca con el toque de "Tocá para
+  // empezar" o al pasar a la slide 2; se pausa con el reproductor.
+  const [muted, setMuted] = useState(readMuted);
+  const musicRef = useRef<WrappedMusic | null>(null);
+  const music = useCallback(() => (musicRef.current ??= new WrappedMusic(readMuted())), []);
+  useEffect(() => () => musicRef.current?.dispose(), []);
+  useEffect(() => {
+    musicRef.current?.setPaused(paused);
+  }, [paused]);
+  useEffect(() => {
+    if (pos >= 1) music().start();
+  }, [pos, music]);
+  const toggleMute = useCallback(() => {
+    const next = !muted;
+    setMuted(next);
+    saveMuted(next);
+    const mu = music();
+    mu.setMuted(next);
+    if (!next) mu.start();
+  }, [muted, music]);
+
   // Geometría: 360 px de ancho de diseño escalados al ancho del celular; el
   // alto usa toda la pantalla menos las zonas seguras. El contenido de cada
   // slide mide entre 640 y 932; el pie del botón va adentro de la historia.
@@ -136,7 +158,13 @@ export function WrappedPlayer({ d, viewer, onClose, onReachEnd }: PlayerProps) {
   useLayoutEffect(() => {
     const prev = prevPosRef.current;
     prevPosRef.current = pos;
-    if (prev === pos || reduced) return;
+    if (prev === pos) return;
+    const mu = musicRef.current;
+    if (mu) {
+      mu.whoosh();
+      if (pos > prev && HIT_SLIDES.has(slides[pos])) mu.hit(0.35);
+    }
+    if (reduced) return;
     const kind: TransKind = pos < prev ? "atras" : FORWARD_KINDS[pos % FORWARD_KINDS.length];
     setTrans({ from: slides[prev], kind, id: pos });
   }, [pos, reduced, slides]);
@@ -152,6 +180,7 @@ export function WrappedPlayer({ d, viewer, onClose, onReachEnd }: PlayerProps) {
     if (isLast && !endedRef.current) {
       endedRef.current = true;
       onReachEnd?.();
+      musicRef.current?.fadeOut(6);
     }
   }, [isLast, onReachEnd]);
 
@@ -209,6 +238,8 @@ export function WrappedPlayer({ d, viewer, onClose, onReachEnd }: PlayerProps) {
       onClose();
       return;
     }
+    // Dentro del toque: el navegador permite arrancar el audio.
+    music().start();
     if (Math.abs(e.clientX - g.x) > 40) {
       go(e.clientX < g.x ? 1 : -1);
       return;
@@ -229,13 +260,14 @@ export function WrappedPlayer({ d, viewer, onClose, onReachEnd }: PlayerProps) {
         if (e.key === "Escape") setSheetOpen(false);
         return;
       }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") music().start();
       if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, onClose, sheetOpen]);
+  }, [go, onClose, sheetOpen, music]);
 
   // Precarga lo necesario para compartir cuando el teléfono está libre.
   useEffect(() => {
@@ -322,6 +354,21 @@ export function WrappedPlayer({ d, viewer, onClose, onReachEnd }: PlayerProps) {
               </div>
             ))}
           </div>
+
+          <button
+            type="button"
+            aria-label={muted ? "Activar sonido" : "Silenciar"}
+            aria-pressed={muted}
+            data-wr-action="mute"
+            className="wr-iconbtn"
+            onClick={toggleMute}
+            style={{ position: "absolute", right: 52, top: 24, zIndex: 21, color: fg }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" />
+              {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13" />}
+            </svg>
+          </button>
 
           <button
             type="button"
