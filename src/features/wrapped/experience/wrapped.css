@@ -14,8 +14,9 @@
 .wr-fit[data-lines="1"] { white-space: nowrap; }
 .wr-fit[data-lines="1"][data-clamped="1"] { text-overflow: ellipsis; }
 .wr-fit[data-clamped="1"]:not([data-lines="1"]) { display: -webkit-box; -webkit-box-orient: vertical; }
-.wr-clamp1 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
-.wr-clamp2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow-wrap: anywhere; }
+/* El recorte no corta tildes ni la Ñ en mayúsculas (Anton es alta): aire arriba y abajo sin mover el diseño. */
+.wr-clamp1 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; padding-block: .18em .08em; margin-block: -.18em -.08em; }
+.wr-clamp2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow-wrap: anywhere; padding-block: .18em .08em; margin-block: -.18em -.08em; }
 
 .w-dots { background-image: radial-gradient(rgba(255,255,255,.09) 1.2px, transparent 1.3px); background-size: 9px 9px; animation: wDots 9s linear infinite; }
 .w-dots-dark { background-image: radial-gradient(rgba(10,14,26,.09) 1.2px, transparent 1.3px); background-size: 9px 9px; animation: wDots 9s linear infinite; }
