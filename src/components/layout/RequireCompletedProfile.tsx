@@ -1,5 +1,9 @@
+import { lazy, Suspense } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/authStore";
+
+// Solo se descarga para el alumno sin foto en la sesión.
+const PhotoGate = lazy(() => import("./PhotoGate"));
 
 /**
  * Guard que verifica que el alumno haya completado su perfil.
@@ -21,6 +25,15 @@ export function RequireCompletedProfile({
   // Solo los alumnos necesitan completar el perfil
   if (professor.role === "student" && !professor.hasCompletedProfile) {
     return <Navigate to="/register/complete-profile" replace />;
+  }
+
+  // Foto de perfil obligatoria (STAB-48).
+  if (professor.role === "student" && !professor.profileImage) {
+    return (
+      <Suspense fallback={null}>
+        <PhotoGate>{children}</PhotoGate>
+      </Suspense>
+    );
   }
 
   return <>{children}</>;

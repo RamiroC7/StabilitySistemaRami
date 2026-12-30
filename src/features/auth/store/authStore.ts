@@ -547,19 +547,17 @@ export const useAuthStore = create<AuthState>()(
               throw new Error("Solo los alumnos pueden completar este perfil");
             }
 
-            // Upload profile image if provided
-            let profileImageUrl: string | null = null;
-            if (data.profileImage) {
-              try {
-                profileImageUrl = await uploadProfileImage(
-                  user.id,
-                  data.profileImage,
-                );
-              } catch (uploadError) {
-                console.error("Error uploading profile image:", uploadError);
-                // Continuar sin imagen en lugar de fallar completamente
-                profileImageUrl = null;
-              }
+            // La foto es obligatoria (STAB-48): sin foto o con la subida
+            // fallida no se crea el perfil, y el alumno puede reintentar.
+            if (!data.profileImage) {
+              throw new Error("La foto de perfil es obligatoria");
+            }
+            const profileImageUrl = await uploadProfileImage(
+              user.id,
+              data.profileImage,
+            );
+            if (!profileImageUrl) {
+              throw new Error("No se pudo subir la foto. Probá de nuevo.");
             }
 
             // Prepare data for insertion
@@ -596,7 +594,7 @@ export const useAuthStore = create<AuthState>()(
             set({
               professor: {
                 ...professor,
-                profileImage: profileImageUrl || undefined,
+                profileImage: profileImageUrl,
                 hasCompletedProfile: true,
               },
             });

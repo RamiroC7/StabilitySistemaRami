@@ -15,6 +15,9 @@ const StudentRegister = lazy(() => import("@/features/auth/StudentRegister"));
 const StudentProfileSetup = lazy(
   () => import("@/features/auth/StudentProfileSetup"),
 );
+const StudentPhotoRequired = lazy(
+  () => import("@/features/auth/StudentPhotoRequired"),
+);
 const ForgotPassword = lazy(() => import("@/features/auth/ForgotPassword"));
 const ResetPassword = lazy(() => import("@/features/auth/ResetPassword"));
 const StudentsList = lazy(() => import("@/features/students/StudentsList"));
@@ -268,6 +271,15 @@ export const router = createBrowserRouter([
     path: "/register/complete-profile",
     errorElement: <GlobalError />,
     element: <RequireAuth>{withSuspense(StudentProfileSetup)}</RequireAuth>,
+  },
+  {
+    path: "/register/foto",
+    errorElement: <GlobalError />,
+    element: (
+      <RequireAuth>
+        <RequireRole role="student">{withSuspense(StudentPhotoRequired)}</RequireRole>
+      </RequireAuth>
+    ),
   },
   {
     path: "/recuperar-password",
