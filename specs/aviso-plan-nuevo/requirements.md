@@ -1,46 +1,59 @@
-# Requirements: Aviso emergente de plan nuevo
+# Requirements: Notificación push de plan nuevo
 
 **Status:** Draft
 **Last updated:** 2026-12-30
 **Ticket:** STAB-43
 
-**Pendiente de reescribir:** el 2026-12-30 se pidió que sea una notificación push del teléfono. Lo de abajo describe la opción anterior (cartel dentro de la app) y no está aprobado. Se retoma después de STAB-48.
-
 ## Summary
 
-El alumno ve un mensaje emergente cuando se le carga un plan nuevo.
+Cuando el coach le asigna un plan nuevo a un alumno, el teléfono del alumno recibe una notificación, aunque la app esté cerrada.
 
 ## Estado actual
 
-Ya existe en `main` (commit a5ccf29): un toast de 6 segundos en Inicio, una vez por asignación, solo para planes que arrancaron hace 7 días o menos. Lo visto se guarda en el teléfono (localStorage).
+En `main` hay un aviso de 6 segundos dentro de la app (commit a5ccf29). No hay notificaciones push.
 
 ## Goals
 
-- Que el alumno no se pierda el aviso.
+- Que el alumno se entere del plan nuevo sin tener que abrir la app.
 
 ## Non-goals
 
-- Notificaciones push con la app cerrada.
-- Cambiar la base de datos.
+- Otros avisos (vencimientos, mensajes, ranking).
+- Notificaciones para coaches.
+- Elegir horario o editar el texto desde la app.
 
 ## User stories
 
-### US-1: Aviso que se cierra a mano
+### US-1: Activar las notificaciones
 
-Como alumno, quiero un cartel que quede hasta que lo cierre, para enterarme del plan nuevo.
+Como alumno, quiero activar los avisos, para enterarme cuando tengo plan nuevo.
 
 **Criterios de aceptación:**
 
-- WHEN el alumno abre Inicio y tiene una asignación nueva no vista THE SYSTEM SHALL mostrar una ventana emergente con "Tenés cargado tu nuevo plan, ¡a darlo todo! 💪" y el nombre del plan.
-- WHILE el alumno no la cierre THE SYSTEM SHALL mantenerla visible.
-- WHEN la cierra THE SYSTEM SHALL marcar esa asignación como vista y SHALL NOT volver a mostrarla en ese dispositivo.
-- WHEN el coach edita o ajusta el plan actual THE SYSTEM SHALL NOT mostrar el aviso.
-- IF el plan arrancó hace más de 7 días THEN THE SYSTEM SHALL NOT mostrarlo.
+- WHILE el alumno no respondió el permiso THE SYSTEM SHALL mostrar en Inicio una tarjeta "Activar avisos", que se puede descartar.
+- WHEN el alumno toca "Activar" THE SYSTEM SHALL pedir el permiso del teléfono y, si lo acepta, guardar ese dispositivo.
+- IF es un iPhone sin la app agregada a la pantalla de inicio THEN THE SYSTEM SHALL explicar cómo agregarla.
+- IF el permiso se rechaza o el dispositivo no lo soporta THEN THE SYSTEM SHALL seguir funcionando y SHALL NOT insistir.
+- WHEN el alumno cierra sesión THE SYSTEM SHALL dejar de enviar avisos a ese dispositivo.
+
+### US-2: Recibir el aviso
+
+**Criterios de aceptación:**
+
+- WHEN el coach asigna un plan a un alumno THE SYSTEM SHALL enviar "Tenés cargado tu nuevo plan, ¡a darlo todo! 💪" a todos sus dispositivos activados.
+- WHEN el coach edita, reprograma o cancela una asignación THE SYSTEM SHALL NOT enviar nada.
+- WHEN el alumno toca la notificación THE SYSTEM SHALL abrir la app en Inicio.
+- IF el envío falla THEN THE SYSTEM SHALL asignar el plan igual.
+- IF un dispositivo ya no existe THEN THE SYSTEM SHALL borrarlo.
+- THE SYSTEM SHALL mantener el aviso dentro de la app para quien no activó las notificaciones.
 
 ## Constraints
 
-- "Visto" es por dispositivo: en otro teléfono, o tras borrar datos, puede volver a salir dentro de los 7 días.
+- Requiere cambios en la base (dispositivos suscriptos, con RLS) y envío desde el servidor.
+- Requiere un par de claves VAPID; la privada se carga como secreto, nunca en el repo.
+- En iPhone solo funciona con iOS 16.4 o superior y la app en la pantalla de inicio.
+- Reglas de rendimiento del proyecto (R26, R27, R29).
 
 ## Open questions
 
-1. ¿Alcanza el aviso actual (cerrar el ticket) o se cambia por la ventana de US-1?
+1. Si el plan arranca en una fecha futura: ¿avisar al asignar (propuesta) o el día que arranca?
