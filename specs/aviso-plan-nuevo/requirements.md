@@ -1,6 +1,6 @@
 # Requirements: Notificación push de plan nuevo
 
-**Status:** Draft
+**Status:** Approved
 **Last updated:** 2026-12-30
 **Ticket:** STAB-43
 
@@ -40,7 +40,9 @@ Como alumno, quiero activar los avisos, para enterarme cuando tengo plan nuevo.
 
 **Criterios de aceptación:**
 
-- WHEN el coach asigna un plan a un alumno THE SYSTEM SHALL enviar "Tenés cargado tu nuevo plan, ¡a darlo todo! 💪" a todos sus dispositivos activados.
+- WHEN el coach asigna un plan a un alumno THE SYSTEM SHALL enviar en ese momento "Tenés cargado tu nuevo plan, ¡a darlo todo! 💪" a todos sus dispositivos activados, con el día en que arranca.
+- IF el plan arranca el mismo día en que se asigna THEN THE SYSTEM SHALL decir "Arranca hoy".
+- IF la fecha de inicio es anterior al día de la asignación THEN THE SYSTEM SHALL decir "Ya podés empezarlo".
 - WHEN el coach edita, reprograma o cancela una asignación THE SYSTEM SHALL NOT enviar nada.
 - WHEN el alumno toca la notificación THE SYSTEM SHALL abrir la app en Inicio.
 - IF el envío falla THEN THE SYSTEM SHALL asignar el plan igual.
@@ -56,4 +58,4 @@ Como alumno, quiero activar los avisos, para enterarme cuando tengo plan nuevo.
 
 ## Open questions
 
-1. Si el plan arranca en una fecha futura: ¿avisar al asignar (propuesta) o el día que arranca?
+Ninguna.
