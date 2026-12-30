@@ -1,6 +1,6 @@
 # Requirements: Foto de perfil obligatoria
 
-**Status:** Draft
+**Status:** Approved
 **Last updated:** 2026-12-30
 **Ticket:** STAB-48
 
@@ -11,7 +11,7 @@ Ningún alumno puede quedar sin foto de perfil: no puede terminar de registrarse
 ## Goals
 
 - Todo alumno nuevo termina el registro con una foto guardada.
-- Los alumnos ya registrados sin foto cargan una antes de seguir usando la app (propuesta, ver preguntas abiertas).
+- Los alumnos ya registrados sin foto cargan una antes de seguir usando la app.
 
 ## Non-goals
 
@@ -50,4 +50,4 @@ Como coach, quiero que los que hoy no tienen foto también la carguen.
 
 ## Open questions
 
-1. ¿US-2 entra? El ticket habla solo del registro.
+Ninguna. US-2 entra (confirmado el 2026-12-30).

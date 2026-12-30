@@ -4,6 +4,8 @@
 **Last updated:** 2026-12-30
 **Ticket:** STAB-43
 
+**Pendiente de reescribir:** el 2026-12-30 se pidió que sea una notificación push del teléfono. Lo de abajo describe la opción anterior (cartel dentro de la app) y no está aprobado. Se retoma después de STAB-48.
+
 ## Summary
 
 El alumno ve un mensaje emergente cuando se le carga un plan nuevo.
