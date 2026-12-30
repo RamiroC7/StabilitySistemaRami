@@ -1,6 +1,6 @@
 # Design: Foto de perfil obligatoria
 
-**Status:** Draft
+**Status:** Approved
 **Last updated:** 2026-12-30
 **Requirements:** [requirements.md](./requirements.md)
 
