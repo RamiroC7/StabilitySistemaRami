@@ -13,7 +13,7 @@ import {
   readSeenPlanNotices,
   shouldAnnounceNewPlan,
 } from "@/lib/newPlanNotice";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { toast } from "sonner";
 import {
   Dumbbell,
@@ -26,6 +26,8 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+
+const PushCard = lazy(() => import("@/features/notifications/PushCard"));
 
 // Decorative gradient overlay for the hero image
 const gradientOverlay =
@@ -324,6 +326,12 @@ export default function TrainingHome() {
             />
         </button>
       </div>
+
+      {professor?.id && (
+        <Suspense fallback={null}>
+          <PushCard userId={professor.id} />
+        </Suspense>
+      )}
 
       {/* ── Hero workout card ─────────────────────────────────────── */}
       {isLoading ? (

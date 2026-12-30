@@ -521,13 +521,20 @@ export const useAuthStore = create<AuthState>()(
             tokenExpiry: null,
           });
 
-          // 3. Llamar a Supabase en segundo plano (fire-and-forget, no bloquea)
-          supabase.auth.signOut().catch((error) => {
-            console.error(
-              "Error signing out from Supabase (non-blocking):",
-              error,
-            );
-          });
+          // 3. En segundo plano (fire-and-forget, no bloquea): primero dejar de
+          // avisar a este dispositivo, que necesita la sesion, y despues cerrarla.
+          const stopPush = import("@/features/notifications/push")
+            .then((m) => m.disablePush())
+            .catch((error) => console.warn("No se pudo quitar el aviso:", error));
+          const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+          Promise.race([stopPush, timeout])
+            .then(() => supabase.auth.signOut())
+            .catch((error) => {
+              console.error(
+                "Error signing out from Supabase (non-blocking):",
+                error,
+              );
+            });
         },
 
         completeStudentProfile: async (data: StudentProfileData) => {
