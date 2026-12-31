@@ -40,5 +40,5 @@
 - [x] 6. Service worker `push-sw.js`, `importScripts` y cabecera de cache. (C11)
 - [x] 7. Tarjeta "Activar avisos" y borrado del dispositivo al cerrar sesión. (C1 a C5)
 - [x] 8. Llamada desde `assignPlanToStudents`, sin bloquear. (C6, C10, C12)
-- [ ] 9. Claves VAPID, secreto y publicación de la función, con confirmación.
+- [x] 9. Claves VAPID, secreto y publicación de la función, con confirmación.
 - [ ] 10. Verificación completa, revisión de permisos por rol, advisors y prueba en un teléfono real.
