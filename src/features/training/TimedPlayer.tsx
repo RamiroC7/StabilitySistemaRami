@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Pause, Play, SkipForward, Square, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play, SkipForward, Square, Timer, Volume2, VolumeX } from "lucide-react";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import { cn } from "@/lib/utils";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import type { TimedPlayerState } from "@/features/training/hooks/useTimedPlayer";
 import type { Exercise } from "@/features/training/types";
-import type { Phase, PhaseKind } from "@/features/training/utils/timeline";
+import type { Phase } from "@/features/training/utils/timeline";
+import { TIMER_BUTTON, TIMER_TONES } from "@/features/training/utils/timerTones";
+import TimerRing from "@/features/training/components/TimerRing";
 
 interface TimedPlayerProps {
   player: TimedPlayerState;
@@ -15,13 +17,6 @@ interface TimedPlayerProps {
   /** Cómo se llama cada repetición del bloque en esta pantalla. */
   roundName?: "Vuelta" | "Ronda";
 }
-
-const PHASE_CLASS: Record<PhaseKind, string> = {
-  prep: "bg-slate-600 text-white",
-  work: "bg-emerald-700 text-white",
-  rest: "bg-amber-400 text-amber-950",
-  seriesRest: "bg-blue-700 text-white",
-};
 
 /** Qué tiene que hacer el alumno ahora, en palabras de todos los días. */
 function phaseInstruction(phase: Phase, isSoft: boolean): string {
@@ -35,15 +30,6 @@ function phaseInstruction(phase: Phase, isSoft: boolean): string {
     case "rest":
       return isSoft ? "Seguí suave" : "Descansá";
   }
-}
-
-function clockText(seconds: number): string {
-  return seconds < 60 ? String(seconds) : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-function remainingUnit(seconds: number): string {
-  if (seconds >= 60) return "minutos";
-  return seconds === 1 ? "segundo" : "segundos";
 }
 
 /** El reloj: etapa actual, cuánto falta, qué viene, y los botones. */
@@ -82,9 +68,9 @@ export default function TimedPlayer({ player, exercises, series, startLabel, rou
   const hasMany = exercises.length > 1;
   const nextName = nextWork ? exercises[nextWork.exercise].name : null;
   const { title, hint } = describePhase();
-  const progress = 100 * (1 - remaining / phase.seconds);
-  const controlClass =
-    "flex flex-col items-center justify-center gap-1 rounded-xl bg-black/15 hover:bg-black/25 text-[11px] font-semibold min-h-[52px] active:scale-95 transition-all";
+  const tone = TIMER_TONES[phase.kind];
+  const secondaryClass =
+    "flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 min-h-[44px]";
 
   /** Nombre en grande y aclaración de abajo, según la etapa. */
   function describePhase(): { title: string; hint: string } {
@@ -111,10 +97,11 @@ export default function TimedPlayer({ player, exercises, series, startLabel, rou
       data-testid="timed-player"
       data-phase={phase.kind}
       aria-label="Reloj"
-      className={cn("rounded-3xl p-5 shadow-lg transition-colors", PHASE_CLASS[phase.kind])}
+      className={cn("rounded-2xl border shadow-sm overflow-hidden", tone.card)}
     >
-      <div className="flex items-center justify-between text-sm font-semibold">
-        <span>
+      <div className={cn("flex items-center gap-2 px-4 py-3 text-xs font-bold uppercase tracking-wide", tone.strip)}>
+        <Timer size={16} aria-hidden="true" />
+        <span className="flex-1">
           {phase.kind === "seriesRest"
             ? `Terminaste la ${roundName.toLowerCase()} ${phase.series} de ${series}`
             : `${roundName} ${phase.series + 1} de ${series}`}
@@ -127,51 +114,60 @@ export default function TimedPlayer({ player, exercises, series, startLabel, rou
         )}
       </div>
 
-      <p data-testid="phase" aria-live="polite" className="mt-4 text-center text-2xl font-black leading-tight">
-        {phaseInstruction(phase, isSoft)}
-      </p>
-      <p className="text-center text-lg font-bold leading-snug mt-1">{title}</p>
-      <p data-testid="remaining" className="text-center text-8xl font-black tabular-nums leading-none mt-3">
-        {clockText(remaining)}
-      </p>
-      <p className="text-center text-sm font-semibold mt-1">{remainingUnit(remaining)}</p>
-      <p className="text-center text-sm font-medium min-h-[20px] mt-2">
-        {status === "paused" ? "Reloj en pausa. Tocá Reanudar para seguir." : hint}
-      </p>
-
-      <div className="h-2 rounded-full bg-black/20 overflow-hidden mt-3" aria-hidden="true">
-        <div className="h-full bg-current rounded-full" style={{ width: `${progress}%` }} />
-      </div>
-
-      <div className="grid grid-cols-4 gap-2 mt-4">
-        {status === "running" ? (
-          <button type="button" onClick={player.pause} className={controlClass}>
-            <Pause size={20} aria-hidden="true" />
-            Pausar
-          </button>
-        ) : (
-          <button type="button" onClick={player.resume} className={controlClass}>
-            <Play size={20} aria-hidden="true" />
-            Reanudar
-          </button>
-        )}
-        <button type="button" onClick={player.skip} className={controlClass}>
-          <SkipForward size={20} aria-hidden="true" />
-          Saltar
-        </button>
-        <button
-          type="button"
-          onClick={() => setTimerMuted(!isMuted)}
-          aria-label={isMuted ? "Activar sonido" : "Silenciar"}
-          className={controlClass}
+      <div className="px-4 pt-4 pb-2 text-center">
+        <p
+          data-testid="phase"
+          aria-live="polite"
+          className={cn("inline-block rounded-full px-5 py-1.5 text-xl font-black leading-tight", tone.badge)}
         >
-          {isMuted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-          {isMuted ? "Sin sonido" : "Sonido"}
-        </button>
-        <button type="button" onClick={() => setIsStopping(true)} className={controlClass}>
-          <Square size={20} aria-hidden="true" />
-          Terminar
-        </button>
+          {phaseInstruction(phase, isSoft)}
+        </p>
+        <p className="text-xl font-bold leading-snug text-slate-900 dark:text-white mt-2 mb-3">{title}</p>
+
+        {/* Con cada etapa el aro arranca lleno, sin animar la vuelta atrás. */}
+        <TimerRing
+          key={`${phase.series}-${phase.kind}-${phase.exercise}-${interval.current}`}
+          remaining={remaining}
+          total={phase.seconds}
+          tone={phase.kind}
+          label={status === "paused" ? "en pausa" : "corriendo"}
+        />
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-300 min-h-[20px] mt-3">
+          {status === "paused" ? "Tocá Reanudar para seguir." : hint}
+        </p>
+
+        <div className="flex gap-2 max-w-xs mx-auto mt-3">
+          {status === "running" ? (
+            <button type="button" onClick={player.pause} className={cn("flex-1", TIMER_BUTTON.neutral)}>
+              <Pause size={18} aria-hidden="true" />
+              Pausar
+            </button>
+          ) : (
+            <button type="button" onClick={player.resume} className={cn("flex-1", TIMER_BUTTON.primary)}>
+              <Play size={18} aria-hidden="true" />
+              Reanudar
+            </button>
+          )}
+          <button type="button" onClick={player.skip} className={cn("px-4", TIMER_BUTTON.neutral)}>
+            <SkipForward size={16} aria-hidden="true" />
+            Saltar
+          </button>
+        </div>
+        <div className="grid grid-cols-2 max-w-xs mx-auto mt-1">
+          <button
+            type="button"
+            onClick={() => setTimerMuted(!isMuted)}
+            aria-label={isMuted ? "Activar sonido" : "Silenciar"}
+            className={secondaryClass}
+          >
+            {isMuted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+            {isMuted ? "Sin sonido" : "Con sonido"}
+          </button>
+          <button type="button" onClick={() => setIsStopping(true)} className={secondaryClass}>
+            <Square size={14} aria-hidden="true" />
+            Terminar
+          </button>
+        </div>
       </div>
 
       <ConfirmActionModal

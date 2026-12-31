@@ -25,6 +25,8 @@ import CoachContactButton from "@/features/training/CoachContactButton";
 
 interface ExerciseDetailSingleProps {
   exercise: Exercise;
+  /** Número de día del plan. */
+  dayNumber: string | number;
   paramIndex: number;
   totalExercises: number;
   isTimerRunning: boolean;
@@ -46,6 +48,7 @@ interface ExerciseDetailSingleProps {
  */
 export default function ExerciseDetailSingle({
   exercise,
+  dayNumber,
   paramIndex,
   totalExercises,
   isTimerRunning,
@@ -81,7 +84,7 @@ export default function ExerciseDetailSingle({
 
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-0.5">
-                DÍA {dayId}
+                Día {dayNumber}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Ejercicio {paramIndex + 1} de {totalExercises}

@@ -249,3 +249,7 @@ Confirmadas con la aprobación de este documento:
   haber ido nunca al gimnasio. El alumno ya no lee `15" x 10"`, "trabajo" ni "series"
   en las pantallas por tiempo: lee instrucciones y "vueltas". El profesor sigue
   viendo la forma corta. Cambia 3.3, 5.1, 5.4, 5.5 y 7.2.
+- **2026-12-31, relojes iguales:** el equipo pidió que el reloj nuevo y el de cardio se
+  vean como uno solo, con el aro del de cardio y los colores del nuevo: verde al hacer,
+  amarillo al descansar y azul entre vueltas. El cardio suelto (6.4) cambia de colores,
+  no de funcionamiento.

@@ -2,102 +2,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Timer, Play, Pause, SkipForward, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Exercise } from "@/features/training/types";
+import TimerRing from "@/features/training/components/TimerRing";
+import { TIMER_BUTTON, TIMER_TONES } from "@/features/training/utils/timerTones";
 
-// ─── RestTimer (reutilizado inline para cardio) ───────────────────────────────
+const STATE_LABEL = { idle: "listo", running: "corriendo", paused: "en pausa", done: "completado" } as const;
 
-function CardioRestTimer({
-  remaining,
-  total,
-  onCancel,
-}: {
-  remaining: number;
-  total: number;
-  onCancel: () => void;
-}) {
-  const pct = total > 0 ? (remaining / total) * 100 : 0;
-  const mins = Math.floor(remaining / 60);
-  const secs = remaining % 60;
-  const label = mins > 0
-    ? `${mins}:${String(secs).padStart(2, "0")}`
-    : `${secs}s`;
-
-  return (
-    <div className="flex flex-col items-center gap-2 bg-slate-900 rounded-2xl py-3 px-4 my-2 max-w-xs mx-auto">
-      <div className="relative w-14 h-14">
-        <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
-          <circle cx="40" cy="40" r="36" fill="none" stroke="#1e293b" strokeWidth="5" />
-          <circle
-            cx="40" cy="40" r="36"
-            fill="none" stroke="#f97316" strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${2 * Math.PI * 36}`}
-            strokeDashoffset={`${2 * Math.PI * 36 * (1 - pct / 100)}`}
-            className="transition-all duration-1000"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-xl font-bold text-white tabular-nums">{label}</span>
-        </div>
-      </div>
-      <div className="flex items-center justify-between w-full px-1">
-        <p className="text-xs font-semibold text-slate-300">Descansando…</p>
-        <button
-          onClick={onCancel}
-          className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
-          title="Saltar descanso"
-        >
-          <SkipForward size={16} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Countdown clock face ─────────────────────────────────────────────────────
-
-function CountdownFace({
-  totalSeconds,
-  remaining,
-  isRunning,
-}: {
-  totalSeconds: number;
-  remaining: number;
-  isRunning: boolean;
-}) {
-  const pct = totalSeconds > 0 ? (remaining / totalSeconds) * 100 : 0;
-  const mins = Math.floor(remaining / 60);
-  const secs = remaining % 60;
-  const R = 56;
-  const circumference = 2 * Math.PI * R;
-
-  return (
-    <div className="relative w-44 h-44 mx-auto">
-      <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140">
-        {/* Track */}
-        <circle cx="70" cy="70" r={R} fill="none" stroke="#f1f5f9" strokeWidth="8" className="dark:stroke-slate-800" />
-        {/* Progress */}
-        <circle
-          cx="70" cy="70" r={R}
-          fill="none"
-          stroke={isRunning ? "#f97316" : "#fb923c"}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - pct / 100)}
-          className="transition-all duration-1000"
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <span className="text-4xl font-bold tabular-nums text-slate-900 dark:text-white tracking-tight">
-          {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
-        </span>
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-orange-500">
-          {isRunning ? "corriendo" : remaining === 0 ? "completado" : "listo"}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -224,9 +133,9 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
   return (
     <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-2.5 bg-orange-50 dark:bg-orange-900/20 px-4 py-3 border-b border-orange-100 dark:border-orange-900/30">
-        <Timer size={16} className="text-orange-500" />
-        <p className="text-[11px] font-bold text-orange-700 dark:text-orange-400 uppercase tracking-wide">
+      <div className={cn("flex items-center gap-2 px-4 py-3 text-xs font-bold uppercase tracking-wide", TIMER_TONES.work.strip)}>
+        <Timer size={16} aria-hidden="true" />
+        <p>
           Cardio · {durationMin} min × {totalSeries} {totalSeries === 1 ? "serie" : "series"}
         </p>
       </div>
@@ -245,7 +154,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
               <div
                 className={cn(
                   "px-4 py-4 transition-colors",
-                  isActive && !isPast && "bg-orange-50/60 dark:bg-orange-900/10",
+                  isActive && !isPast && TIMER_TONES.work.card,
                   isPast && "bg-emerald-50/40 dark:bg-emerald-900/10",
                   isFuture && "opacity-50",
                 )}
@@ -273,10 +182,11 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                 {isActive && !isPast && (
                   <div className="space-y-4">
                     {/* Clock */}
-                    <CountdownFace
-                      totalSeconds={totalSeconds}
+                    <TimerRing
                       remaining={remaining}
-                      isRunning={state === "running"}
+                      total={totalSeconds}
+                      tone="work"
+                      label={STATE_LABEL[state]}
                     />
 
                     {/* Controls */}
@@ -284,7 +194,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                       {state === "idle" && (
                         <button
                           onClick={startSeries}
-                          className="flex-1 flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm py-3 rounded-xl shadow-md shadow-orange-200 dark:shadow-orange-900/30 active:scale-[0.98] transition-all min-h-[48px]"
+                          className={cn("flex-1", TIMER_BUTTON.primary)}
                         >
                           <Play size={18} />
                           Iniciar Serie
@@ -295,7 +205,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                         <>
                           <button
                             onClick={pauseSeries}
-                            className="flex-1 flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm py-3 rounded-xl border border-slate-200 dark:border-slate-700 active:scale-[0.98] transition-all min-h-[48px]"
+                            className={cn("flex-1", TIMER_BUTTON.neutral)}
                           >
                             <Pause size={18} />
                             Pausar
@@ -303,7 +213,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                           <button
                             onClick={skipSeries}
                             title="Marcar como hecho"
-                            className="flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm active:scale-[0.98] transition-all min-h-[48px]"
+                            className={cn("px-4", TIMER_BUTTON.primary)}
                           >
                             <SkipForward size={16} />
                             Listo
@@ -315,7 +225,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                         <>
                           <button
                             onClick={startSeries}
-                            className="flex-1 flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm py-3 rounded-xl shadow-md shadow-orange-200 dark:shadow-orange-900/30 active:scale-[0.98] transition-all min-h-[48px]"
+                            className={cn("flex-1", TIMER_BUTTON.primary)}
                           >
                             <Play size={18} />
                             Reanudar
@@ -323,7 +233,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                           <button
                             onClick={skipSeries}
                             title="Marcar como hecho"
-                            className="flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm active:scale-[0.98] transition-all min-h-[48px]"
+                            className={cn("px-4", TIMER_BUTTON.neutral)}
                           >
                             <SkipForward size={16} />
                             Listo
@@ -346,12 +256,15 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
 
               {/* Rest timer between series */}
               {isResting && i === currentSeries && restSeconds > 0 && (
-                <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/50">
-                  <CardioRestTimer
-                    remaining={restRemaining}
-                    total={restSeconds}
-                    onCancel={cancelRest}
-                  />
+                <div className={cn("px-4 py-4 text-center border-t", TIMER_TONES.seriesRest.card)}>
+                  <p className={cn("inline-block rounded-full px-5 py-1.5 mb-3 text-xl font-black leading-tight", TIMER_TONES.seriesRest.badge)}>
+                    Descansá
+                  </p>
+                  <TimerRing remaining={restRemaining} total={restSeconds} tone="seriesRest" label="corriendo" />
+                  <button type="button" onClick={cancelRest} className={cn("px-6 mx-auto mt-4", TIMER_BUTTON.neutral)}>
+                    <SkipForward size={16} aria-hidden="true" />
+                    Saltar descanso
+                  </button>
                 </div>
               )}
             </div>

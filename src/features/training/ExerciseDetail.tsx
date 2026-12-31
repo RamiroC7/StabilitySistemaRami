@@ -110,6 +110,7 @@ export default function ExerciseDetail() {
     };
     return (
       <ExerciseDetailTimed
+        dayNumber={currentDay.id}
         key={timedBlock.startIndex}
         dayExercises={currentDay.exercises}
         startIndex={timedBlock.startIndex}
@@ -178,6 +179,7 @@ export default function ExerciseDetail() {
   // ── Single exercise branch ────────────────────────────────────────────────
   return (
     <ExerciseDetailSingle
+      dayNumber={currentDay?.id ?? ""}
       exercise={exercise}
       paramIndex={paramIndex}
       totalExercises={totalExercises}

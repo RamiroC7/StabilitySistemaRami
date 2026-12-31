@@ -130,3 +130,5 @@ Además, una prueba de rendimiento: el reloj no escribe en `localStorage` en cad
 
 - [x] **6.1** Textos del alumno para quien nunca fue al gimnasio, antes y durante el
   reloj. *(3.3, 5.1, 5.4, 5.5, 7.2)*
+- [x] **6.2** Mismo aro y colores en el reloj por tiempo y en el de cardio, y número de día en vez
+  del identificador.

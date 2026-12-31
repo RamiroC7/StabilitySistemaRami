@@ -155,6 +155,7 @@ test("5.11: después de un rato fuera de la app muestra la etapa que corresponde
 test("5.13: funciona sin conexión", async ({ page, context }) => {
   await open(page, CIRCUIT);
   await openBlock(page, "Jumping jacks");
+  await expect(start(page)).toBeVisible(); // la pantalla ya abrió: recién ahí se corta la red
   await context.setOffline(true);
   await start(page).click();
   await advance(page, 290);
@@ -274,6 +275,8 @@ test("6.4 y 8.1: el cardio suelto y la fuerza se ven como siempre", async ({ pag
   await expect(page.getByText("2 series × 10 repeticiones")).toBeVisible();
   await openBlock(page, "Cinta");
   await expect(page.getByText("15:00").first()).toBeVisible();
+  await expect(page.getByText("Día 1", { exact: true })).toBeVisible(); // el número, no el identificador
+  await expect(page.getByText(DAY)).toHaveCount(0);
   await expect(player(page)).toHaveCount(0);
   await page.getByRole("button", { name: /Siguiente/ }).click();
   await expect(page.getByText("10 repeticiones").first()).toBeVisible();
@@ -296,4 +299,23 @@ test("rendimiento: el reloj no escribe en cada segundo", async ({ page }) => {
   });
   await advance(page, 35);
   expect(await page.evaluate(() => (window as unknown as { writes: number }).writes)).toBeLessThanOrEqual(1);
+});
+
+test("los relojes se ven igual: mismo aro, verde al hacer y azul entre series", async ({ page }) => {
+  await open(page, [dbExercise("e1", "Cinta", 0, { stage_name: "Cardio", cardio_duration_min: 1, reps: "-", pause: "30" }), ...CIRCUIT.map((ex) => ({ ...ex, display_order: Number(ex.display_order) + 1 }))]);
+  const ring = page.getByTestId("timer-ring");
+  await openBlock(page, "Cinta");
+  await expect(ring).toHaveAttribute("data-tone", "work");
+  await page.getByRole("button", { name: "Iniciar Serie" }).click();
+  await advance(page, 6);
+  await expect(ring).toContainText("00:54");
+  await advance(page, 55);
+  await expect(ring).toHaveAttribute("data-tone", "seriesRest");
+  await page.getByRole("button", { name: /Siguiente/ }).click();
+  await start(page).click();
+  await advance(page, 11);
+  await expect(ring).toHaveAttribute("data-tone", "work");
+  await expect(ring).toContainText("00:39");
+  await advance(page, 40);
+  await expect(ring).toHaveAttribute("data-tone", "rest");
 });

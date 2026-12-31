@@ -13,6 +13,8 @@ import CoachContactButton from "@/features/training/CoachContactButton";
 
 interface ExerciseDetailTimedProps {
   dayExercises: Exercise[];
+  /** Número de día del plan. */
+  dayNumber: string | number;
   /** Primer y último ejercicio del bloque (el mismo, si no es un circuito). */
   startIndex: number;
   endIndex: number;
@@ -55,7 +57,7 @@ function loadText(carga: string | undefined): string | null {
 }
 
 /** Circuito por tiempo, o ejercicio suelto con intervalos: un solo reloj lleva todo. */
-export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex, onGoTo }: ExerciseDetailTimedProps) {
+export default function ExerciseDetailTimed({ dayExercises, dayNumber, startIndex, endIndex, onGoTo }: ExerciseDetailTimedProps) {
   const navigate = useNavigate();
   const { dayId } = useParams<{ dayId: string }>();
   const seriesLog = useTrainingStore((s) => s.seriesLog);
@@ -108,9 +110,12 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
             >
               <ArrowLeft size={20} />
             </button>
-            <h1 className="flex-1 min-w-0 text-base font-bold text-slate-900 dark:text-white leading-tight">
-              {isCircuit ? `Circuito ${exercises[0].circuit_group}` : exercises[0].name}
-            </h1>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-0.5">Día {dayNumber}</p>
+              <h1 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
+                {isCircuit ? `Circuito ${exercises[0].circuit_group}` : exercises[0].name}
+              </h1>
+            </div>
             <button
               onClick={goToList}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
