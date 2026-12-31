@@ -60,7 +60,8 @@ export default function MoodCheckScreen() {
     setInitialMood(mood);
     setPendingDayId(dayId); // Store the dayId for later continuation
     startWorkout(workoutDay);
-    navigate("/entrenamiento/dia/" + dayId);
+    // Sin volver acá con "atrás": elegir de nuevo reiniciaría el entrenamiento.
+    navigate("/entrenamiento/dia/" + dayId, { replace: true });
   };
 
   // ── Loading / offline error state ─────────────────────────────────────────

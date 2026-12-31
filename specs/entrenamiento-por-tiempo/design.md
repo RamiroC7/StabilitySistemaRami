@@ -174,7 +174,7 @@ avisan qué ejercicio y día corregir y no guardan.
   `TimedPlayer`, dentro de la tarjeta activa y con una sola serie. Al terminar usa el
   recorrido actual del circuito (`buildCompleteCircuitSetHandler`).
 - Cardio corrido en un ejercicio suelto: sigue `CardioSeriesView`, con el mismo funcionamiento.
-- Los relojes de ejercicio usan `components/TimerRing.tsx` y los colores de
+- Todos los relojes, también el descanso de fuerza, usan `components/TimerRing.tsx` y los colores de
   `utils/timerTones.ts`, también `CardioSeriesView`.
 - Colores: verde trabajo, amarillo pausa o suave, azul descanso entre series, gris
   cuenta previa; siempre con el nombre escrito.

@@ -13,6 +13,8 @@ import {
   readSeenPlanNotices,
   shouldAnnounceNewPlan,
 } from "@/lib/newPlanNotice";
+import { exerciseSummary } from "@/features/training/utils/circuitUtils";
+import { secondsInWords } from "@/features/training/utils/timingText";
 import { useState, useCallback, useEffect, lazy, Suspense } from "react";
 import { toast } from "sonner";
 import {
@@ -559,7 +561,7 @@ export default function TrainingHome() {
           {/* Hint text */}
           <div className="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-400 dark:text-slate-500">
             <Eye size={12} />
-            <span>Toca el ícono para ver los ejercicios</span>
+            <span>Tocá el ícono para ver los ejercicios</span>
           </div>
         </div>
       )}
@@ -728,19 +730,13 @@ export default function TrainingHome() {
                       <h4 className="text-sm font-semibold text-slate-900 dark:text-white leading-tight">
                         {exercise.name}
                       </h4>
-                      <div className="flex items-center gap-2 mt-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5">
                         <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
-                          {exercise.sets.length}×{exercise.sets[0]?.targetReps || "—"}
+                          {exerciseSummary(exercise)}
                         </span>
                         <span className="text-slate-300 dark:text-slate-700">•</span>
                         <span className="text-xs text-slate-500 dark:text-slate-500">
-                          {exercise.restSeconds ? (
-                            exercise.restSeconds < 60 
-                              ? `${exercise.restSeconds}s descanso` 
-                              : `${Math.round(exercise.restSeconds / 60)}min descanso`
-                          ) : (
-                            "sin descanso"
-                          )}
+                          {exercise.restSeconds ? `${secondsInWords(exercise.restSeconds)} de descanso` : "sin descanso"}
                         </span>
                       </div>
                       {exercise.category && (

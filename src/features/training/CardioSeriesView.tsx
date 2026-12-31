@@ -1,134 +1,110 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Timer, Play, Pause, SkipForward, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Exercise } from "@/features/training/types";
+import { useTrainingStore, type CardioRun } from "@/features/training/store/trainingStore";
+import { buildSeriesKey } from "@/features/training/utils/circuitUtils";
+import { keepScreenOn } from "@/features/training/utils/screenWakeLock";
+import { enableSound, playCue } from "@/features/training/utils/timerSounds";
 import TimerRing from "@/features/training/components/TimerRing";
 import { TIMER_BUTTON, TIMER_TONES } from "@/features/training/utils/timerTones";
 
 const STATE_LABEL = { idle: "listo", running: "corriendo", paused: "en pausa", done: "completado" } as const;
 
 
-// ─── Main component ───────────────────────────────────────────────────────────
-
 interface CardioSeriesViewProps {
   exercise: Exercise;
+  /** Marcó la última serie como lista: sigue con el próximo ejercicio. */
+  onLastSeries: () => void;
 }
 
-type SeriesState = "idle" | "running" | "paused" | "done";
+type SeriesState = keyof typeof STATE_LABEL;
 
-export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
+const TICK_MS = 250;
+
+/** Cardio corrido: un reloj por serie. Va por la hora real, así que bloquear el teléfono no lo frena. */
+export default function CardioSeriesView({ exercise, onLastSeries }: CardioSeriesViewProps) {
   const totalSeries = exercise.sets.length;
   const durationMin = exercise.cardioDurationMin ?? 1;
   const totalSeconds = durationMin * 60;
   const restSeconds = exercise.restSeconds;
 
-  const [currentSeries, setCurrentSeries] = useState(0); // 0-indexed
-  const [seriesState, setSeriesState] = useState<SeriesState[]>(
-    () => Array.from({ length: totalSeries }, () => "idle" as SeriesState)
-  );
-  const [remaining, setRemaining] = useState(totalSeconds);
-  const [isResting, setIsResting] = useState(false);
-  const [restRemaining, setRestRemaining] = useState(restSeconds);
+  const seriesLog = useTrainingStore((s) => s.seriesLog);
+  const markSetDone = useTrainingStore((s) => s.markSetDone);
+  const cardioRun = useTrainingStore((s) => s.cardioRun);
+  const setCardioRun = useTrainingStore((s) => s.setCardioRun);
+  const [now, setNow] = useState(() => Date.now());
 
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const exerciseId = String(exercise.id);
+  const run = cardioRun?.exerciseId === exerciseId ? cardioRun : null;
+  const isDone = (index: number): boolean => !!seriesLog[buildSeriesKey(exercise.id, index)]?.done;
+  const firstPending = exercise.sets.findIndex((_, i) => !isDone(i));
+  const allDone = firstPending === -1;
+  const isResting = run?.kind === "seriesRest";
+  // Mientras descansa se sigue viendo la serie que terminó.
+  const currentSeries = isResting ? firstPending - 1 : firstPending;
 
-  const clearTimer = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
+  const secondsLeft = (at: number): number => {
+    if (!run) return totalSeconds;
+    return run.endsAt === null ? run.remaining : Math.max(0, Math.ceil((run.endsAt - at) / 1000));
+  };
+  const remaining = secondsLeft(now);
+
+  const runFor = (kind: CardioRun["kind"], seconds: number, from = Date.now()): void => {
+    setNow(Date.now());
+    setCardioRun({ exerciseId, kind, endsAt: from + seconds * 1000, remaining: seconds });
+  };
+
+  /** Marca la serie y arranca el descanso, contado desde que terminó. */
+  const finishSeries = (at: number): void => {
+    markSetDone(buildSeriesKey(exercise.id, firstPending));
+    if (firstPending < totalSeries - 1 && restSeconds > 0) runFor("seriesRest", restSeconds, at);
+    else setCardioRun(null);
+  };
+
+  const onTick = useEffectEvent(() => {
+    if (!run || run.endsAt === null) return;
+    const time = Date.now();
+    if (time < run.endsAt) {
+      if (secondsLeft(time) !== remaining) setNow(time);
+      return;
     }
-  }, []);
+    playCue("change", useTrainingStore.getState().isTimerMuted);
+    if (run.kind === "work") finishSeries(run.endsAt);
+    else setCardioRun(null);
+  });
 
-  // Cleanup on unmount
-  useEffect(() => () => clearTimer(), [clearTimer]);
-
-  // Reset remaining when switching series
+  const isRunning = !!run && run.endsAt !== null;
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setRemaining(totalSeconds);
-  }, [currentSeries, totalSeconds]);
+    if (!isRunning) return;
+    const interval = setInterval(() => onTick(), TICK_MS);
+    const allowScreenOff = keepScreenOn();
+    return () => {
+      clearInterval(interval);
+      allowScreenOff();
+    };
+  }, [isRunning]);
 
-  const startSeries = () => {
-    clearTimer();
-    setSeriesState((prev) => {
-      const next = [...prev];
-      next[currentSeries] = "running";
-      return next;
-    });
-
-    intervalRef.current = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          clearTimer();
-          // Mark as done
-          setSeriesState((s) => {
-            const next = [...s];
-            next[currentSeries] = "done";
-            return next;
-          });
-          // Start rest if not last series
-          setCurrentSeries((idx) => {
-            if (idx < totalSeries - 1 && restSeconds > 0) {
-              setIsResting(true);
-              setRestRemaining(restSeconds);
-            }
-            return idx;
-          });
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+  const startSeries = (): void => {
+    enableSound();
+    useTrainingStore.getState().stopRestTimer();
+    runFor("work", remaining);
   };
-
-  const pauseSeries = () => {
-    clearTimer();
-    setSeriesState((prev) => {
-      const next = [...prev];
-      next[currentSeries] = "paused";
-      return next;
-    });
+  const pauseSeries = (): void => {
+    if (run) setCardioRun({ ...run, endsAt: null, remaining: secondsLeft(Date.now()) });
   };
-
-  const skipSeries = () => {
-    clearTimer();
-    setSeriesState((prev) => {
-      const next = [...prev];
-      next[currentSeries] = "done";
-      return next;
-    });
-    setRemaining(0);
-    if (currentSeries < totalSeries - 1 && restSeconds > 0) {
-      setIsResting(true);
-      setRestRemaining(restSeconds);
-    }
+  const skipSeries = (): void => {
+    const isLast = firstPending === totalSeries - 1;
+    finishSeries(Date.now());
+    if (isLast) onLastSeries();
   };
+  const cancelRest = (): void => setCardioRun(null);
 
-  // Rest timer
-  useEffect(() => {
-    if (!isResting) return;
-
-    const id = setInterval(() => {
-      setRestRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(id);
-          setIsResting(false);
-          setCurrentSeries((idx) => Math.min(idx + 1, totalSeries - 1));
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(id);
-  }, [isResting, totalSeries]);
-
-  const cancelRest = () => {
-    setIsResting(false);
-    setCurrentSeries((idx) => Math.min(idx + 1, totalSeries - 1));
+  const stateOf = (index: number): SeriesState => {
+    if (isDone(index)) return "done";
+    if (index !== firstPending || !run || isResting) return "idle";
+    return run.endsAt === null ? "paused" : "running";
   };
-
-  const allDone = seriesState.every((s) => s === "done");
 
   return (
     <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -143,7 +119,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
       {/* Series list */}
       <div className="divide-y divide-slate-50 dark:divide-slate-800">
         {Array.from({ length: totalSeries }).map((_, i) => {
-          const state = seriesState[i];
+          const state = stateOf(i);
           const isActive = i === currentSeries;
           const isPast = state === "done";
           const isFuture = !isActive && !isPast;
@@ -260,7 +236,7 @@ export default function CardioSeriesView({ exercise }: CardioSeriesViewProps) {
                   <p className={cn("inline-block rounded-full px-5 py-1.5 mb-3 text-xl font-black leading-tight", TIMER_TONES.seriesRest.badge)}>
                     Descansá
                   </p>
-                  <TimerRing remaining={restRemaining} total={restSeconds} tone="seriesRest" label="corriendo" />
+                  <TimerRing remaining={remaining} total={restSeconds} tone="seriesRest" label="corriendo" />
                   <button type="button" onClick={cancelRest} className={cn("px-6 mx-auto mt-4", TIMER_BUTTON.neutral)}>
                     <SkipForward size={16} aria-hidden="true" />
                     Saltar descanso

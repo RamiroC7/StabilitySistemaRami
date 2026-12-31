@@ -12,23 +12,19 @@ interface UseExerciseDetailSetupResult {
 /**
  * Handles all side-effect coordination for the ExerciseDetail screen:
  *
- * 1. Syncs the URL param (`exerciseNum`) into Zustand's `currentExerciseIndex`.
+ * 1. Syncs the URL param (`exerciseNum`) into Zustand's `currentExerciseIndex`,
+ *    or leaves if there is no such exercise.
  * 2. Redirects to the completion screen when `isWorkoutComplete` becomes true.
  * 3. Prevents iOS overscroll bounce on non-scrollable areas.
  * 4. Calls `updateActivity()` on mount to keep the 1-hour workout session alive.
- * 5. Cancels a cross-circuit rest timer (timer started by a different circuit).
  */
 export function useExerciseDetailSetup(): UseExerciseDetailSetupResult {
   const navigate = useNavigate();
-  const { exerciseNum } = useParams<{ dayId: string; exerciseNum: string }>();
+  const { dayId, exerciseNum } = useParams<{ dayId: string; exerciseNum: string }>();
 
   const {
     currentDay,
-    currentExerciseIndex,
-    activeRestExerciseId,
-    restTargetEndTime,
     goToExercise,
-    stopRestTimer,
     isWorkoutComplete,
     updateActivity,
   } = useTrainingStore();
@@ -36,14 +32,13 @@ export function useExerciseDetailSetup(): UseExerciseDetailSetupResult {
   const paramIndex = exerciseNum ? parseInt(exerciseNum, 10) - 1 : 0;
   const totalExercises = currentDay?.exercises.length ?? 0;
   const exercise = currentDay?.exercises[paramIndex];
-  const isTimerRunning = restTargetEndTime !== null;
 
-  // 1. Sync URL param → store index (only on first mount)
+  // 1. La URL manda: "Continuar rutina" vuelve a este ejercicio. Si no existe, no hay nada que mostrar.
+  const hasExercise = !!exercise;
   useEffect(() => {
-    if (currentDay && currentExerciseIndex !== paramIndex) {
-      goToExercise(paramIndex);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (hasExercise) goToExercise(paramIndex);
+    else navigate(totalExercises > 0 ? `/entrenamiento/dia/${dayId}` : "/entrenamiento", { replace: true });
+  }, [hasExercise, paramIndex, totalExercises, dayId, goToExercise, navigate]);
 
   // 2. Redirect when workout completes
   useEffect(() => {
@@ -70,21 +65,6 @@ export function useExerciseDetailSetup(): UseExerciseDetailSetupResult {
   useEffect(() => {
     updateActivity();
   }, [updateActivity]);
-
-  // 5. Cancel rest timer started by an exercise outside the current circuit
-  useEffect(() => {
-    if (!exercise?.circuit_group || !isTimerRunning || !activeRestExerciseId) return;
-
-    const isTimerFromCurrentCircuit = currentDay?.exercises.some(
-      (cEx) =>
-        cEx.circuit_group === exercise.circuit_group &&
-        cEx.id === activeRestExerciseId
-    );
-
-    if (!isTimerFromCurrentCircuit) {
-      stopRestTimer();
-    }
-  }, [paramIndex, currentDay, isTimerRunning, activeRestExerciseId, exercise, stopRestTimer]);
 
   return { paramIndex, totalExercises, exercise };
 }

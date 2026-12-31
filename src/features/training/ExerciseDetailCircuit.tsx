@@ -1,20 +1,20 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import type { Exercise, SeriesLog } from "@/features/training/types";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Info,
   LayoutList,
   PlayCircle,
-  Trophy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RestTimer from "@/features/training/components/RestTimer";
 import { buildSeriesKey, formatCarga, formatTarget, isTimedExercise } from "@/features/training/utils/circuitUtils";
 import CircuitTimedExercise from "@/features/training/CircuitTimedExercise";
+import { nextInCircuit } from "@/features/training/utils/workoutProgress";
+import NextButton from "@/features/training/components/NextButton";
 import CoachContactButton from "@/features/training/CoachContactButton";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -33,6 +33,8 @@ interface ExerciseDetailCircuitProps {
   localRestSecondsLeft: number | null;
   restSecondsTotal: number | null;
   seriesLog: SeriesLog;
+  /** Descanso que viene del ejercicio anterior. */
+  carriedRest: ReactNode;
   onCompleteSet: () => void;
   onNext: () => void;
   onPrev: () => void;
@@ -59,6 +61,7 @@ export default function ExerciseDetailCircuit({
   isTimerRunning,
   localRestSecondsLeft,
   restSecondsTotal,
+  carriedRest,
   seriesLog,
   onCompleteSet,
   onNext,
@@ -68,6 +71,12 @@ export default function ExerciseDetailCircuit({
   const navigate = useNavigate();
   const { dayId } = useParams<{ dayId: string }>();
   const { goToExercise, updateSeriesLog } = useTrainingStore();
+
+  // En circuitos largos, el que toca puede quedar fuera de la pantalla.
+  const activeCardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    activeCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [paramIndex]);
 
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f7f9fc] dark:bg-slate-950">
@@ -122,8 +131,10 @@ export default function ExerciseDetailCircuit({
       </div>
 
       {/* ── Content ────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto overscroll-none px-4 py-4 max-w-lg mx-auto w-full">
+      <div className="flex-1 overflow-y-auto overscroll-none px-4 pt-4 pb-24 max-w-lg mx-auto w-full">
         <div className="min-h-[calc(100%+1px)] space-y-4">
+
+          {carriedRest}
 
           {/* Rest Timer — between rounds (shown above the list) */}
           {isTimerRunning &&
@@ -167,6 +178,7 @@ export default function ExerciseDetailCircuit({
                     )}
 
                   <div
+                    ref={isActive ? activeCardRef : undefined}
                     onClick={() => {
                       if (!isActive) {
                         goToExercise(globalIdx);
@@ -262,7 +274,7 @@ export default function ExerciseDetailCircuit({
                           </div>
                         )}
 
-                        {isTimed && (
+                        {isTimed && !isDone && (
                           <CircuitTimedExercise
                             exercise={cEx}
                             round={activeRoundIndex}
@@ -331,18 +343,24 @@ export default function ExerciseDetailCircuit({
                           )}
                         </div>
 
-                        {!isTimed && (
+                        {isDone && (
+                          <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 size={14} aria-hidden="true" />
+                            Ya hiciste todas las series
+                          </p>
+                        )}
+                        {!isTimed && !isDone && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               onCompleteSet();
                             }}
-                            className="mt-2 w-full max-w-xs flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-bold text-xs py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98]"
+                            className="mt-2 w-full max-w-xs flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-bold text-sm py-3 min-h-[48px] rounded-xl shadow-md transition-all active:scale-[0.98]"
                           >
                             <CheckCircle2 size={14} />
                             {cEx.restSeconds > 0
-                              ? `Marcar Serie y Descansar (${cEx.restSeconds}s)`
-                              : "Marcar Serie"}
+                              ? `Marcar serie y descansar (${cEx.restSeconds}s)`
+                              : "Marcar serie"}
                           </button>
                         )}
                       </div>
@@ -373,22 +391,7 @@ export default function ExerciseDetailCircuit({
               <ArrowLeft size={18} />
             </button>
 
-            <button
-              onClick={onNext}
-              className="flex-1 flex items-center justify-center gap-2 bg-primary text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all min-h-[52px]"
-            >
-              {paramIndex + 1 < totalExercises ? (
-                <>
-                  <ArrowRight size={18} />
-                  Siguiente Ejercicio
-                </>
-              ) : (
-                <>
-                  <Trophy size={18} />
-                  Finalizar Entrenamiento
-                </>
-              )}
-            </button>
+            <NextButton hasNext={paramIndex + 1 < totalExercises} isFinished={nextInCircuit(circuitExercises, seriesLog) === null} onClick={onNext} />
           </div>
         </div>
       </div>

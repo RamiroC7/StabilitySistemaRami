@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import type { Exercise, SeriesLog } from "@/features/training/types";
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -12,13 +11,12 @@ import {
   Info,
   LayoutList,
   PlayCircle,
-  Timer,
-  Trophy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import CardioSeriesView from "@/features/training/CardioSeriesView";
 import RestTimer from "@/features/training/components/RestTimer";
 import { buildSeriesKey, formatCarga } from "@/features/training/utils/circuitUtils";
+import NextButton from "@/features/training/components/NextButton";
 import CoachContactButton from "@/features/training/CoachContactButton";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -33,10 +31,12 @@ interface ExerciseDetailSingleProps {
   localRestSecondsLeft: number | null;
   restSecondsTotal: number | null;
   activeRestSetIndex: number | null;
+  /** Descanso que viene del ejercicio anterior. */
+  carriedRest: ReactNode;
   seriesLog: SeriesLog;
   onNext: () => void;
   onPrev: () => void;
-  onSetRest: (setIndex: number) => void;
+  onCompleteSet: (setIndex: number) => void;
   onCancelRest: () => void;
 }
 
@@ -55,10 +55,11 @@ export default function ExerciseDetailSingle({
   localRestSecondsLeft,
   restSecondsTotal,
   activeRestSetIndex,
+  carriedRest,
   seriesLog,
   onNext,
   onPrev,
-  onSetRest,
+  onCompleteSet,
   onCancelRest,
 }: ExerciseDetailSingleProps) {
   const navigate = useNavigate();
@@ -66,6 +67,38 @@ export default function ExerciseDetailSingle({
   const { updateSeriesLog } = useTrainingStore();
 
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+
+  const firstPending = exercise.sets.findIndex((_, i) => !seriesLog[buildSeriesKey(exercise.id, i)]?.done);
+
+  /** Debajo de cada serie: el descanso en curso, o el botón para marcarla. */
+  function renderSetAction(setIndex: number, isDone: boolean): ReactNode {
+    if (isTimerRunning && activeRestSetIndex === setIndex && localRestSecondsLeft !== null && restSecondsTotal !== null) {
+      return <RestTimer remaining={localRestSecondsLeft} total={restSecondsTotal} onCancel={onCancelRest} />;
+    }
+    if (isDone) return null;
+
+    let label = "Marcar serie";
+    if (setIndex === exercise.sets.length - 1) {
+      label = paramIndex + 1 < totalExercises ? "Marcar última serie y seguir" : "Marcar última serie y finalizar";
+    } else if (exercise.restSeconds > 0) {
+      label = `Marcar serie y descansar (${exercise.restSeconds}s)`;
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => onCompleteSet(setIndex)}
+        className={cn(
+          "w-full flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold transition-all min-h-[48px] border active:scale-[0.98]",
+          setIndex === firstPending
+            ? "bg-primary border-primary text-white shadow-md hover:bg-primary-hover"
+            : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300",
+        )}
+      >
+        <CheckCircle2 size={16} aria-hidden="true" />
+        {label}
+      </button>
+    );
+  }
 
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f7f9fc] dark:bg-slate-950">
@@ -122,8 +155,10 @@ export default function ExerciseDetailSingle({
       </div>
 
       {/* ── Content ────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto overscroll-none px-4 py-4 max-w-lg mx-auto w-full">
+      <div className="flex-1 overflow-y-auto overscroll-none px-4 pt-4 pb-24 max-w-lg mx-auto w-full">
         <div className="min-h-[calc(100%+1px)] space-y-4">
+
+          {carriedRest}
 
           {/* Exercise title & category badge */}
           <div>
@@ -194,7 +229,7 @@ export default function ExerciseDetailSingle({
           <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
             {exercise.cardioDurationMin ? (
               // ── CARDIO MODE ──────────────────────────────────────────────
-              <CardioSeriesView exercise={exercise} />
+              <CardioSeriesView exercise={exercise} onLastSeries={onNext} />
             ) : (
               // ── NORMAL MODE ──────────────────────────────────────────────
               <>
@@ -304,35 +339,7 @@ export default function ExerciseDetailSingle({
                           )}
                         </div>
 
-                        {/* Rest button / inline timer (shown between sets, not after last) */}
-                        {setIndex < exercise.sets.length - 1 &&
-                          exercise.restSeconds > 0 && (
-                            <div className="px-4 py-2">
-                              {isTimerRunning &&
-                              activeRestSetIndex === setIndex &&
-                              localRestSecondsLeft !== null &&
-                              restSecondsTotal !== null ? (
-                                <RestTimer
-                                  remaining={localRestSecondsLeft}
-                                  total={restSecondsTotal}
-                                  onCancel={onCancelRest}
-                                />
-                              ) : (
-                                <button
-                                  onClick={() => onSetRest(setIndex)}
-                                  className={cn(
-                                    "w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold uppercase tracking-wide transition-all min-h-[40px] border",
-                                    isDone
-                                      ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400"
-                                      : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-200 dark:hover:border-blue-700 hover:text-primary"
-                                  )}
-                                >
-                                  <Timer size={16} />
-                                  DESCANSO: {exercise.restSeconds}s
-                                </button>
-                              )}
-                            </div>
-                          )}
+                        <div className="px-4 py-2 empty:hidden">{renderSetAction(setIndex, isDone)}</div>
                       </div>
                     );
                   })}
@@ -363,22 +370,7 @@ export default function ExerciseDetailSingle({
             </button>
 
             {/* Next / Finish button */}
-            <button
-              onClick={onNext}
-              className="flex-1 flex items-center justify-center gap-2 bg-primary text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all min-h-[52px]"
-            >
-              {paramIndex + 1 < totalExercises ? (
-                <>
-                  <ArrowRight size={18} />
-                  Siguiente Ejercicio
-                </>
-              ) : (
-                <>
-                  <Trophy size={18} />
-                  Finalizar Entrenamiento
-                </>
-              )}
-            </button>
+            <NextButton hasNext={paramIndex + 1 < totalExercises} isFinished={firstPending === -1} onClick={onNext} />
           </div>
         </div>
       </div>

@@ -1,24 +1,37 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
-import { useActiveDayExercises } from "@/hooks/useActiveDayExercises";
 import { Pencil, X, CheckCircle2, ArrowLeft, Dumbbell, Save, PlayCircle, BellOff } from "lucide-react";
 import { QuickSaveModal } from "@/features/training/QuickSaveModal";
 import CoachContactButton from "@/features/training/CoachContactButton";
 import type { Exercise } from "@/features/training/types";
-import { formatTarget } from "@/features/training/utils/circuitUtils";
+import { buildSeriesKey, exerciseSummary, formatTarget } from "@/features/training/utils/circuitUtils";
+import { doneSetsCount, nextInCircuit, resumeIndex } from "@/features/training/utils/workoutProgress";
 import { roundsInWords } from "@/features/training/utils/timingText";
 import { cn } from "@/lib/utils";
 
 const DND_TIP_KEY = "stability_dnd_tip_shown";
 
+/** "2 de 3", o "Hecho" cuando está completo. Nada si todavía no empezó. */
+function DoneBadge({ done, total }: { done: number; total: number }) {
+  if (done === 0) return null;
+  const isComplete = done >= total;
+  return (
+    <span className="ml-auto shrink-0 flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+      {isComplete && <CheckCircle2 size={16} aria-hidden="true" />}
+      {isComplete ? "Hecho" : `${done} de ${total}`}
+    </span>
+  );
+}
+
 export default function ExerciseList() {
   const navigate = useNavigate();
   const { dayId } = useParams<{ dayId: string }>();
-  const currentDay = useTrainingStore((s) => s.currentDay);
-  const startWorkout = useTrainingStore((s) => s.startWorkout);
-  const setPendingDayId = useTrainingStore((s) => s.setPendingDayId);
-  const goToExercise = useTrainingStore((s) => s.goToExercise);
+  const workout = useTrainingStore((s) => s.currentDay);
+  const seriesLog = useTrainingStore((s) => s.seriesLog);
+  const currentExerciseIndex = useTrainingStore((s) => s.currentExerciseIndex);
+  const updateSeriesLog = useTrainingStore((s) => s.updateSeriesLog);
+  const completeWorkout = useTrainingStore((s) => s.completeWorkout);
   const assignmentId = useTrainingStore((s) => s.assignmentId);
   const currentDayNumber = useTrainingStore((s) => s.currentDayNumber);
   const updateActivity = useTrainingStore((s) => s.updateActivity);
@@ -28,14 +41,8 @@ export default function ExerciseList() {
     updateActivity();
   }, [updateActivity]);
 
-  // ── Quick Save state ────────────────────────────────────────────────────
-  // Store both kg and reps: key = `${exerciseId}-${setIndex}`, value = { kg: string, reps: string }
-  const [quickWeights, setQuickWeights] = useState<
-    Record<string, { kg: string; reps: string }>
-  >({});
   const [weightModalEx, setWeightModalEx] = useState<Exercise | null>(null);
   const [showRpeModal, setShowRpeModal] = useState(false);
-  const [isExiting, setIsExiting] = useState(false);
 
   // ── DnD tip banner ──────────────────────────────────────────────────────
   const [showDndTip, setShowDndTip] = useState(false);
@@ -46,20 +53,11 @@ export default function ExerciseList() {
     setTimeout(() => setShowDndTip(false), 400);
   };
 
-  // Load from Supabase only when arriving via direct URL (store is empty)
-  const needsLoad = !currentDay && !isExiting;
-  const { workoutDay } = useActiveDayExercises(
-    needsLoad ? (dayId ?? null) : null,
-  );
-
+  // Sin entrenamiento en curso no hay qué mostrar: se empieza desde el inicio, que
+  // sabe a qué plan pertenece (si no, después no se podría guardar).
   useEffect(() => {
-    if (needsLoad && workoutDay) {
-      if (dayId) {
-        setPendingDayId(dayId);
-      }
-      startWorkout(workoutDay);
-    }
-  }, [workoutDay, needsLoad, startWorkout, setPendingDayId, dayId]);
+    if (!workout) navigate("/entrenamiento", { replace: true });
+  }, [workout, navigate]);
 
   useEffect(() => {
     if (!sessionStorage.getItem(DND_TIP_KEY)) {
@@ -84,8 +82,6 @@ export default function ExerciseList() {
       document.removeEventListener("touchmove", handleTouchMove);
     };
   }, []);
-
-  const workout = currentDay ?? workoutDay;
 
   interface GroupedItem {
     type: "single" | "circuit";
@@ -121,43 +117,21 @@ export default function ExerciseList() {
     });
   }
 
-  const handleStartAll = () => {
-    goToExercise(0);
-    navigate(`/entrenamiento/dia/${dayId}/ejercicio/1`);
-  };
+  if (!workout) return null;
 
-  // Loading state — shown when navigating directly via URL bookmark
-  if (!workout) {
-    return (
-      <div className="flex flex-col bg-[#f7f9fc] dark:bg-slate-950">
-        <div className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 px-4 pt-12 pb-4 safe-area-pt animate-pulse">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800" />
-            <div className="flex-1 space-y-2">
-              <div className="h-3 w-12 rounded bg-slate-200 dark:bg-slate-700" />
-              <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-700" />
-            </div>
-          </div>
-          <div className="flex gap-3">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-8 w-24 rounded-lg bg-slate-100 dark:bg-slate-800"
-              />
-            ))}
-          </div>
-        </div>
-        <div className="flex-1 px-4 py-4 space-y-2 max-w-lg mx-auto w-full">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-[72px] rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse"
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const hasStarted = currentExerciseIndex > 0 || Object.values(seriesLog).some((entry) => entry.done);
+  const nextIndex = resumeIndex(workout.exercises, seriesLog, currentExerciseIndex);
+  let startLabel = "Comenzar rutina";
+  if (hasStarted) startLabel = nextIndex === null ? "Finalizar entrenamiento" : "Continuar rutina";
+
+  const handleStart = () => {
+    if (nextIndex === null) {
+      completeWorkout();
+      navigate("/entrenamiento/completado", { replace: true });
+      return;
+    }
+    navigate(`/entrenamiento/dia/${dayId}/ejercicio/${nextIndex + 1}`);
+  };
 
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f7f9fc] dark:bg-slate-950">
@@ -221,7 +195,7 @@ export default function ExerciseList() {
       )}
 
       {/* ── Exercise list ─────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto overscroll-none px-4 py-4 max-w-lg mx-auto w-full">
+      <div className="flex-1 overflow-y-auto overscroll-none px-4 pt-4 pb-24 max-w-lg mx-auto w-full">
         <div className="min-h-[calc(100%+1px)] space-y-3">
           {groupedExercises.map((group, groupIdx) => {
             if (group.type === "single") {
@@ -231,14 +205,13 @@ export default function ExerciseList() {
                 !isCardio &&
                 exercise.writeWeight &&
                 exercise.sets.some((_, si) => {
-                  const entry = quickWeights[`${exercise.id}-${si}`];
+                  const entry = seriesLog[buildSeriesKey(exercise.id, si)];
                   return entry && (entry.kg || entry.reps);
                 });
               return (
                 <div
                   key={exercise.id}
                   onClick={() => {
-                    goToExercise(group.startIndex);
                     navigate(`/entrenamiento/dia/${dayId}/ejercicio/${group.startIndex + 1}`);
                   }}
                   className="w-full flex items-center gap-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 shadow-sm text-left group hover:border-primary/30 transition-all cursor-pointer"
@@ -247,11 +220,11 @@ export default function ExerciseList() {
                   <div className={cn(
                     "w-9 h-9 rounded-xl flex items-center justify-center shrink-0",
                     isCardio
-                      ? "bg-gradient-to-br from-orange-100 to-orange-50 dark:from-orange-900/30 dark:to-orange-900/10"
+                      ? "bg-emerald-100 dark:bg-emerald-900/40"
                       : "bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/20 dark:to-primary/10"
                   )}>
                     {isCardio ? (
-                      <span className="material-symbols-outlined text-orange-500 text-[18px]">directions_run</span>
+                      <span className="material-symbols-outlined text-emerald-700 dark:text-emerald-400 text-[18px]">directions_run</span>
                     ) : (
                       <span className="text-sm font-bold text-primary">
                         {group.startIndex + 1}
@@ -265,23 +238,11 @@ export default function ExerciseList() {
                       {exercise.name}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {isCardio ? (
-                        <span className="flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[13px] text-orange-400">timer</span>
-                          {exercise.sets.length} {exercise.sets.length === 1 ? "serie" : "series"} · {exercise.cardioDurationMin} min c/u
-                        </span>
-                      ) : (
-                        <>
-                          {exercise.timing
-                            ? `${roundsInWords(exercise.sets.length)} · ${formatTarget(exercise)}`
-                            : `${exercise.sets?.length ?? 0} series${formatTarget(exercise) && ` × ${formatTarget(exercise)}`}`}
-                          {exercise.sets?.[0]?.targetWeight
-                            ? ` @ ${exercise.sets[0].targetWeight}kg`
-                            : ""}
-                        </>
-                      )}
+                      {exerciseSummary(exercise)}
                     </p>
                   </div>
+
+                  <DoneBadge done={doneSetsCount(exercise, seriesLog)} total={exercise.sets.length} />
 
                   {/* Weight button — only for non-cardio exercises */}
                   {!isCardio && exercise.writeWeight && (
@@ -316,13 +277,14 @@ export default function ExerciseList() {
               // Circuit Group Layout
               const seriesCount = group.exercises[0]?.sets?.length ?? 0;
               const isTimed = group.exercises.every((ex) => ex.timing?.scope === "circuit");
+              const rounds = Math.min(...group.exercises.map((ex) => doneSetsCount(ex, seriesLog)));
+              const target = group.startIndex + (nextInCircuit(group.exercises, seriesLog) ?? 0);
               const seriesText = `${seriesCount} ${seriesCount === 1 ? "serie" : "series"}`;
               return (
                 <div
                   key={`circuit-${group.circuitGroup}-${groupIdx}`}
                   onClick={() => {
-                    goToExercise(group.startIndex);
-                    navigate(`/entrenamiento/dia/${dayId}/ejercicio/${group.startIndex + 1}`);
+                    navigate(`/entrenamiento/dia/${dayId}/ejercicio/${target + 1}`);
                   }}
                   className="w-full bg-blue-50/5 dark:bg-blue-950/5 rounded-2xl border border-blue-100 dark:border-blue-900/60 p-4 shadow-sm text-left hover:border-primary/30 transition-all cursor-pointer space-y-3"
                 >
@@ -339,6 +301,7 @@ export default function ExerciseList() {
                         {isTimed ? roundsInWords(seriesCount) : seriesText}
                       </p>
                     </div>
+                    <DoneBadge done={rounds} total={seriesCount} />
                   </div>
 
                   {/* Nested Exercises */}
@@ -384,11 +347,11 @@ export default function ExerciseList() {
             Guardado Rápido
           </button>
           <button
-            onClick={handleStartAll}
+            onClick={handleStart}
             className="w-full flex items-center justify-center gap-2 bg-primary text-white font-bold text-sm py-4 rounded-2xl shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all min-h-[52px]"
           >
             <PlayCircle size={20} strokeWidth={2.5} />
-            COMENZAR RUTINA (GO)
+            {startLabel}
           </button>
         </div>
       </div>
@@ -417,8 +380,8 @@ export default function ExerciseList() {
 
             <div className="space-y-3 max-h-[50vh] overflow-y-auto">
               {weightModalEx.sets.map((set, i) => {
-                const key = `${weightModalEx.id}-${i}`;
-                const entry = quickWeights[key] || { kg: "", reps: "" };
+                const key = buildSeriesKey(weightModalEx.id, i);
+                const entry = seriesLog[key] || { kg: "", reps: "" };
                 return (
                   <div key={i} className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -444,10 +407,7 @@ export default function ExerciseList() {
                             placeholder={set.targetReps || "Repeticiones"}
                             value={entry.reps}
                             onChange={(e) =>
-                              setQuickWeights((prev) => ({
-                                ...prev,
-                                [key]: { ...entry, reps: e.target.value },
-                              }))
+                              updateSeriesLog(key, "reps", e.target.value)
                             }
                             className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50"
                           />
@@ -463,10 +423,7 @@ export default function ExerciseList() {
                           placeholder={set.targetWeight?.toString() || "Kg"}
                           value={entry.kg}
                           onChange={(e) =>
-                            setQuickWeights((prev) => ({
-                              ...prev,
-                              [key]: { ...entry, kg: e.target.value },
-                            }))
+                            updateSeriesLog(key, "kg", e.target.value)
                           }
                           className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50"
                         />
@@ -493,14 +450,8 @@ export default function ExerciseList() {
           isOpen={showRpeModal}
           onClose={() => setShowRpeModal(false)}
           workoutDay={workout}
-          quickWeights={quickWeights}
           assignmentId={assignmentId}
           dayNumber={currentDayNumber}
-          onSuccess={() => {
-            setIsExiting(true);
-            setQuickWeights({});
-            setShowRpeModal(false);
-          }}
         />
       )}
 

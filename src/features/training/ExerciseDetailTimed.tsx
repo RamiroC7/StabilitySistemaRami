@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CheckCircle2, LayoutList, PlayCircle, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LayoutList, PlayCircle, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import type { Exercise } from "@/features/training/types";
@@ -9,6 +9,7 @@ import { buildTimeline, totalSeconds } from "@/features/training/utils/timeline"
 import { durationText, explainBlock } from "@/features/training/utils/timingText";
 import { useTimedPlayer } from "@/features/training/hooks/useTimedPlayer";
 import TimedPlayer from "@/features/training/TimedPlayer";
+import NextButton from "@/features/training/components/NextButton";
 import CoachContactButton from "@/features/training/CoachContactButton";
 
 interface ExerciseDetailTimedProps {
@@ -18,6 +19,8 @@ interface ExerciseDetailTimedProps {
   /** Primer y último ejercicio del bloque (el mismo, si no es un circuito). */
   startIndex: number;
   endIndex: number;
+  /** Descanso que viene del ejercicio anterior. */
+  carriedRest: ReactNode;
   /** Va a un ejercicio del día; más allá del último, termina el entrenamiento. */
   onGoTo: (index: number) => void;
 }
@@ -57,7 +60,7 @@ function loadText(carga: string | undefined): string | null {
 }
 
 /** Circuito por tiempo, o ejercicio suelto con intervalos: un solo reloj lleva todo. */
-export default function ExerciseDetailTimed({ dayExercises, dayNumber, startIndex, endIndex, onGoTo }: ExerciseDetailTimedProps) {
+export default function ExerciseDetailTimed({ dayExercises, dayNumber, startIndex, endIndex, carriedRest, onGoTo }: ExerciseDetailTimedProps) {
   const navigate = useNavigate();
   const { dayId } = useParams<{ dayId: string }>();
   const seriesLog = useTrainingStore((s) => s.seriesLog);
@@ -139,8 +142,9 @@ export default function ExerciseDetailTimed({ dayExercises, dayNumber, startInde
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overscroll-none px-4 py-4 max-w-lg mx-auto w-full">
+      <div className="flex-1 overflow-y-auto overscroll-none px-4 pt-4 pb-24 max-w-lg mx-auto w-full">
         <div className="min-h-[calc(100%+1px)] space-y-4">
+          {carriedRest}
           {status === "idle" && !isFinished && (
             <HowTo
               steps={explainBlock(exercises, series, restBetweenSeries)}
@@ -260,19 +264,7 @@ export default function ExerciseDetailTimed({ dayExercises, dayNumber, startInde
           >
             <ArrowLeft size={18} />
           </button>
-          <button
-            onClick={() => onGoTo(endIndex + 1)}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-2 font-bold text-sm py-3.5 rounded-2xl active:scale-[0.98] transition-all min-h-[52px]",
-              // Hasta terminar, lo principal es el reloj: seguir de largo queda en segundo plano.
-              isFinished
-                ? "bg-primary text-white shadow-lg shadow-primary/30 hover:bg-primary-hover"
-                : "bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200",
-            )}
-          >
-            {hasNext ? <ArrowRight size={18} aria-hidden="true" /> : <Trophy size={18} aria-hidden="true" />}
-            {hasNext ? "Siguiente Ejercicio" : "Finalizar Entrenamiento"}
-          </button>
+          <NextButton hasNext={hasNext} isFinished={isFinished} onClick={() => onGoTo(endIndex + 1)} />
         </div>
       </div>
 

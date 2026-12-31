@@ -4,6 +4,16 @@ import { supabase } from "@/lib/supabase";
 import type { WorkoutDay, SeriesLog } from "../types";
 import type { TimedRun } from "../utils/timedClock";
 
+/** Una serie de cardio, o el descanso que le sigue. */
+export interface CardioRun {
+  exerciseId: string;
+  kind: "work" | "seriesRest";
+  /** Hora en que termina; null si está en pausa. */
+  endsAt: number | null;
+  /** Segundos que faltaban al pausar. */
+  remaining: number;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -36,6 +46,7 @@ interface TrainingState {
   restTargetEndTime: number | null; // Timestamp for PWA background sync
   restSecondsTotal: number | null;
   timedRun: TimedRun | null; // Reloj de ejercicios por tiempo: uno a la vez
+  cardioRun: CardioRun | null; // Reloj del cardio corrido
   isTimerMuted: boolean;
   workoutStartedAt: number | null;
   rpe: number | null;
@@ -61,13 +72,12 @@ interface TrainingState {
   setPendingDayId: (dayId: string) => void;
   setPreviewDayId: (dayId: string | null) => void;
   goToExercise: (index: number) => void;
-  nextExercise: () => void;
-  prevExercise: () => void;
   updateSeriesLog: (key: string, field: "kg" | "reps", value: string) => void;
   markSetDone: (key: string) => void;
   startRestTimer: (seconds: number, setIndex: number, exerciseId?: string) => void;
   stopRestTimer: () => void;
   setTimedRun: (run: TimedRun | null) => void;
+  setCardioRun: (run: CardioRun | null) => void;
   setTimerMuted: (muted: boolean) => void;
   tickTimer: () => void;
   cancelTimer: () => void;
@@ -76,6 +86,8 @@ interface TrainingState {
   setMood: (value: WorkoutMood) => void;
   setMoodComment: (value: string) => void;
   completeWorkout: () => void;
+  /** Vuelve de la pantalla final sin perder lo hecho. */
+  reopenWorkout: () => void;
   resetTraining: () => void;
   fetchGlobalExercises: () => Promise<void>;
   refreshGlobalExercises: () => Promise<void>;
@@ -92,6 +104,7 @@ export const useTrainingStore = create<TrainingState>()(
       restTargetEndTime: null,
       restSecondsTotal: null,
       timedRun: null,
+      cardioRun: null,
       isTimerMuted: false,
       workoutStartedAt: null,
       rpe: null,
@@ -145,6 +158,7 @@ export const useTrainingStore = create<TrainingState>()(
       restTargetEndTime: null,
       restSecondsTotal: null,
       timedRun: null,
+      cardioRun: null,
       workoutStartedAt: Date.now(),
       rpe: null,
       mood: null,
@@ -169,25 +183,6 @@ export const useTrainingStore = create<TrainingState>()(
   goToExercise: (index) => {
     // Timer intentionally NOT stopped here so it keeps running while navigating
     set({ currentExerciseIndex: index, lastActivityTimestamp: Date.now() });
-  },
-
-  nextExercise: () => {
-    const { currentDay, currentExerciseIndex } = get();
-    if (!currentDay) return;
-    const next = currentExerciseIndex + 1;
-    if (next >= currentDay.exercises.length) {
-      get().stopRestTimer();
-      set({ isWorkoutComplete: true });
-    } else {
-      set({ currentExerciseIndex: next });
-    }
-  },
-
-  prevExercise: () => {
-    const { currentExerciseIndex } = get();
-    if (currentExerciseIndex > 0) {
-      set({ currentExerciseIndex: currentExerciseIndex - 1 });
-    }
   },
 
   updateSeriesLog: (key, field, value) => {
@@ -259,6 +254,10 @@ export const useTrainingStore = create<TrainingState>()(
 
   completeWorkout: () => set({ isWorkoutComplete: true }),
 
+  reopenWorkout: () => set({ isWorkoutComplete: false }),
+
+  setCardioRun: (run) => set({ cardioRun: run, lastActivityTimestamp: Date.now() }),
+
   resetTraining: () => {
     set({
       currentDay: null,
@@ -269,6 +268,7 @@ export const useTrainingStore = create<TrainingState>()(
       restTargetEndTime: null,
       restSecondsTotal: null,
       timedRun: null,
+      cardioRun: null,
       workoutStartedAt: null,
       rpe: null,
       initialMood: null,
@@ -338,6 +338,7 @@ export const useTrainingStore = create<TrainingState>()(
         restTargetEndTime: state.restTargetEndTime,
         restSecondsTotal: state.restSecondsTotal,
         timedRun: state.timedRun,
+        cardioRun: state.cardioRun,
         isTimerMuted: state.isTimerMuted,
         workoutStartedAt: state.workoutStartedAt,
         rpe: state.rpe,
