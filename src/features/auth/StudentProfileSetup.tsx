@@ -22,6 +22,7 @@ export default function StudentProfileSetup() {
   const [step4Data, setStep4Data] = useState<Step4FormData | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState(false);
   const navigate = useNavigate();
   const { completeStudentProfile, isLoading } = useAuthStore();
 
@@ -62,6 +63,7 @@ export default function StudentProfileSetup() {
     }
 
     setUploadedFile(file);
+    setPhotoError(false);
 
     // Create preview
     const reader = new FileReader();
@@ -73,7 +75,11 @@ export default function StudentProfileSetup() {
 
   // Step 3 Submit
   const handleStep3Submit = (data: Step3FormData) => {
-    setStep3Data({ ...data, profileImage: uploadedFile || undefined });
+    if (!uploadedFile) {
+      setPhotoError(true);
+      return;
+    }
+    setStep3Data({ ...data, profileImage: uploadedFile });
     setCurrentStep(4);
   };
 
@@ -181,7 +187,9 @@ export default function StudentProfileSetup() {
           {/* Step 3: Personal Data */}
           {currentStep === 3 && (
             <form
-              onSubmit={step3Form.handleSubmit(handleStep3Submit)}
+              onSubmit={step3Form.handleSubmit(handleStep3Submit, () =>
+                setPhotoError(!uploadedFile),
+              )}
               className="flex flex-col gap-5"
             >
               <div className="mb-4 text-center sm:text-left">
@@ -210,7 +218,7 @@ export default function StudentProfileSetup() {
                     )}
                   </div>
                   <span className="text-xs font-semibold text-primary group-hover:underline">
-                    {imagePreview ? "Cambiar Foto" : "Subir Foto (Opcional)"}
+                    {imagePreview ? "Cambiar Foto" : "Subir Foto *"}
                   </span>
                   <input
                     type="file"
@@ -222,6 +230,11 @@ export default function StudentProfileSetup() {
                 <p className="text-xs text-[#5e758d] dark:text-slate-400 text-center">
                   PNG, JPG o WEBP. Máximo 5MB
                 </p>
+                {photoError && (
+                  <output className="text-xs text-red-500">
+                    La foto de perfil es obligatoria
+                  </output>
+                )}
               </div>
 
               {/* Phone */}

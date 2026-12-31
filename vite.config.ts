@@ -122,6 +122,8 @@ export default defineConfig(({ mode }) => ({
           "**/vendor-html-to-image*.js",
           "**/anton-latin-*.woff2",
         ],
+        // Notificaciones push de plan nuevo (public/push-sw.js).
+        importScripts: ["push-sw.js"],
         cleanupOutdatedCaches: true,
         // Ambos en true: nuevo SW toma control inmediatamente
         clientsClaim: true,

@@ -34,7 +34,17 @@ function fakeJwt(exp: number): string {
  * siembra la sesion de supabase-js y el store persistido de zustand
  * (`auth-storage`), asi no hay fetch de perfil y se salta el login.
  */
-export async function seedSession(page: Page, role: Role, now: Date = new Date()): Promise<void> {
+export async function seedSession(
+  page: Page,
+  role: Role,
+  options: Date | { now?: Date; profileImage?: string | null; hasCompletedProfile?: boolean } = {},
+): Promise<void> {
+  const {
+    now = new Date(),
+    // Con foto por defecto: un alumno sin foto cae en la pantalla "Subí tu foto".
+    profileImage = "/avatar-default.webp",
+    hasCompletedProfile = true,
+  } = options instanceof Date ? { now: options } : options;
   // `now` tiene que coincidir con page.clock si el test fija la fecha (si no,
   // la sesion nace vencida y supabase-js desloguea).
   const nowSec = Math.floor(now.getTime() / 1000);
@@ -56,7 +66,12 @@ export async function seedSession(page: Page, role: Role, now: Date = new Date()
   };
   const authStorage = {
     state: {
-      professor: { ...FAKE_USER, role, hasCompletedProfile: true },
+      professor: {
+        ...FAKE_USER,
+        role,
+        hasCompletedProfile,
+        ...(profileImage ? { profileImage } : {}),
+      },
       isAuthenticated: true,
       lastActivity: null,
       tokenExpiry: null,

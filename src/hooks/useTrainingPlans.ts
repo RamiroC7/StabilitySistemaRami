@@ -4,6 +4,7 @@ import { useAuthStore } from "../features/auth/store/authStore";
 import { useDataCacheStore } from "../store/dataCacheStore";
 import type { PlanExercise } from "../lib/types";
 import type { Professor } from "../features/auth/store/authStore";
+import { notifyNewPlan } from "@/features/notifications/push";
 
 interface Day {
   id: string;
@@ -678,11 +679,15 @@ export function useTrainingPlans() {
         completed_days: 0,
       }));
 
-      const { error: assignError } = await supabase
+      const { data: created, error: assignError } = await supabase
         .from("training_plan_assignments")
-        .insert(assignments);
+        .insert(assignments)
+        .select("id");
 
       if (assignError) throw assignError;
+
+      // Notificacion push al alumno: no se espera ni bloquea la asignacion.
+      void notifyNewPlan((created ?? []).map((row) => row.id));
 
       invalidateAndReload(professorId);
       return { success: true };
