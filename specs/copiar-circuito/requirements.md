@@ -1,6 +1,6 @@
 # Requirements: Copiar y pegar circuitos en el planificador
 
-**Status:** Draft (pendiente de aprobación)
+**Status:** Approved (2026-12-31)
 **Last updated:** 2026-12-31
 
 ## Summary
@@ -131,12 +131,13 @@ that no se arme un circuito gigante por error.
   modo oscuro. No debe iniciar el arrastre del circuito.
 - La lógica de copiar, pegar y elegir la letra va con tests automáticos.
 
+- El uso tiene que ser lo más cómodo y fácil posible (pedido al aprobar): en el diseño
+  se prioriza la menor cantidad de pasos.
+
 ## Open questions
 
-Decisiones propuestas, a confirmar al aprobar:
+Ninguna. Decisiones confirmadas al aprobar:
 
-1. **Otro plan:** se abre el plan de destino y se pega ahí. La alternativa, elegir
-   el plan de una lista sin abrirlo, es más grande y se modificaría un plan (quizás
-   ya asignado) sin verlo.
+1. **Otro plan:** se abre el plan de destino y se pega ahí.
 2. **Lugar:** se pega al final del día y después se arrastra si hace falta.
 3. **Letras:** se amplía el selector de A–D a A–H.
