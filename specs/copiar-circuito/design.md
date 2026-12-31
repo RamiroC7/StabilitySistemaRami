@@ -1,6 +1,6 @@
 # Design: Copiar y pegar circuitos en el planificador
 
-**Status:** Draft (pendiente de aprobación)
+**Status:** Approved (2026-12-31)
 **Last updated:** 2026-12-31
 **Requirements:** [requirements.md](./requirements.md)
 
