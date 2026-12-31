@@ -2,6 +2,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import ExerciseAutocomplete from "../../components/ExerciseAutocomplete";
 import type { PlanExercise } from "../../lib/types";
+import { CIRCUIT_LETTERS } from "./circuitBlocks";
 import type { LibraryExercise } from "@/features/training/store/trainingStore";
 import type { SelectableField } from "./cellSelection";
 
@@ -186,10 +187,9 @@ export default function SortableExerciseRow({
                             className="navigable-cell w-full text-xs font-semibold bg-white dark:bg-gray-800 border rounded py-1 pl-2 pr-6 focus:ring-1 focus:ring-primary focus:border-primary cursor-pointer appearance-none shadow-sm text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-600"
                         >
                             <option value="">—</option>
-                            <option value="A">A</option>
-                            <option value="B">B</option>
-                            <option value="C">C</option>
-                            <option value="D">D</option>
+                            {CIRCUIT_LETTERS.map((letter) => (
+                                <option key={letter} value={letter}>{letter}</option>
+                            ))}
                         </select>
                         <span className="absolute right-1 top-1/2 -translate-y-1/2 material-symbols-outlined text-gray-400 text-sm pointer-events-none">
                             arrow_drop_down

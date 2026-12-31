@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import * as Sentry from "@sentry/react";
 import { supabase } from "@/lib/supabase";
+import { clearCopiedCircuit } from "@/lib/circuitClipboard";
 import { uploadProfileImage } from "@/lib/supabase-storage";
 import type { User } from "@supabase/supabase-js";
 
@@ -262,6 +263,7 @@ export const useAuthStore = create<AuthState>()(
             supabase.auth.onAuthStateChange(async (event, session) => {
 
               if (event === "SIGNED_OUT" || !session) {
+                clearCopiedCircuit();
                 set({
                   professor: null,
                   isAuthenticated: false,
@@ -513,6 +515,7 @@ export const useAuthStore = create<AuthState>()(
           }
 
           // 2. Limpiar estado local INMEDIATAMENTE (el usuario ve el logout al instante)
+          clearCopiedCircuit();
           set({
             professor: null,
             isAuthenticated: false,

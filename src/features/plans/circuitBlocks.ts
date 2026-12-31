@@ -1,6 +1,10 @@
 // Extraido de NewPlan.tsx para poder testearlo aparte, sin arrastrar todo
 // el import del componente (react-router, hooks de datos, etc.) al test.
 import type { PlanExercise } from "@/lib/types";
+import type { CopiedCircuit } from "@/lib/circuitClipboard";
+
+/** Letras que puede tener un circuito: hasta ocho por día. */
+export const CIRCUIT_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
 export type PlannerBlock =
   | { type: "single"; id: string; exercise: PlanExercise }
@@ -106,4 +110,60 @@ export function syncCircuitSeries(
   return exercises.map((ex) =>
     updates.has(ex.id) ? { ...ex, series: updates.get(ex.id)! } : ex,
   );
+}
+
+/** Fila sin nada cargado. La etapa no cuenta: se completa sola al crearla. */
+function isEmptyRow(ex: PlanExercise): boolean {
+  return [
+    ex.exercise_name,
+    ex.video_url,
+    ex.series,
+    ex.reps,
+    ex.carga,
+    ex.pause,
+    ex.notes,
+    ex.cardio_duration_min,
+    ex.circuit_group,
+  ].every((value) => String(value ?? "").trim() === "");
+}
+
+/**
+ * Pega un circuito copiado al final de un día, con ids nuevos y con su letra (o
+ * la primera libre, para que no se una a otro circuito). Si el día solo tiene
+ * filas vacías, las reemplaza. Devuelve null si no quedan letras libres.
+ *
+ * Renumera el día: la pantalla ordena por `order`, pero al guardar se usa la
+ * posición en la lista. Tienen que coincidir para que el plan se reabra igual.
+ */
+export function pasteCircuit(
+  exercises: PlanExercise[],
+  dayId: string,
+  circuit: CopiedCircuit,
+  newId: () => string,
+): { exercises: PlanExercise[]; letter: string; firstId: string } | null {
+  const dayExercises = exercises
+    .filter((ex) => ex.day_id === dayId)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const kept = dayExercises.every(isEmptyRow) ? [] : dayExercises;
+
+  const used = new Set(kept.map((ex) => ex.circuit_group));
+  const letter = [circuit.letter, ...CIRCUIT_LETTERS].find((l) => !used.has(l));
+  if (!letter) return null;
+
+  const pasted = circuit.exercises.map((ex): PlanExercise => ({
+    ...ex,
+    id: newId(),
+    day_id: dayId,
+    order: 0,
+    circuit_group: letter,
+  }));
+
+  return {
+    exercises: [
+      ...exercises.filter((ex) => ex.day_id !== dayId),
+      ...[...kept, ...pasted].map((ex, order) => ({ ...ex, order })),
+    ],
+    letter,
+    firstId: pasted[0].id,
+  };
 }
