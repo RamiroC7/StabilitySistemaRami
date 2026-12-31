@@ -8,6 +8,7 @@ interface CircuitCardProps {
     onUpdateSeries: (value: string | number) => void;
     restBetweenRounds: string | number;
     onUpdateRestBetweenRounds: (value: string) => void;
+    onCopy: () => void;
     children: React.ReactNode;
 }
 
@@ -18,6 +19,7 @@ export default function CircuitCard({
     onUpdateSeries, 
     restBetweenRounds,
     onUpdateRestBetweenRounds,
+    onCopy,
     children 
 }: CircuitCardProps) {
     const {
@@ -39,6 +41,7 @@ export default function CircuitCard({
     return (
         <div
             ref={setNodeRef}
+            id={id}
             style={style}
             className={`border-2 border-blue-200 dark:border-blue-900 rounded-lg my-4 overflow-hidden bg-blue-50/5 dark:bg-blue-950/5 shadow-sm transition-shadow ${
                 isDragging ? "bg-white dark:bg-gray-800 opacity-90 border-primary" : ""
@@ -91,6 +94,15 @@ export default function CircuitCard({
                             }}
                         />
                     </div>
+                    <button
+                        type="button"
+                        onClick={onCopy}
+                        aria-label={`Copiar circuito ${circuitGroup}`}
+                        title="Copiar este circuito para pegarlo en otro día o en otro plan"
+                        className="flex items-center gap-1.5 h-8 px-3 text-xs font-bold rounded-md transition-colors bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 shadow-sm"
+                    >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span> Copiar
+                    </button>
                 </div>
             </div>
             {/* Rows */}

@@ -103,14 +103,17 @@ test.describe("Stability Wrapped 2026", () => {
     await seedSession(page, "student", IN_WINDOW);
     await mockSupabase(page);
     const calls = await mockWrapped(page, WRAPPED_FIXTURES.tipico);
-    // Los datos se piden apenas se decide abrirlo, sin esperar al código del Wrapped.
-    let chunkDone = 0;
-    let wrappedAsked = 0;
-    page.on("requestfinished", (r) => {
-      if (!chunkDone && /WrappedExperience-[^/]*\.js$/.test(r.url())) chunkDone = Date.now();
-    });
-    page.on("request", (r) => {
-      if (!wrappedAsked && /\/rpc\/get_wrapped_2026(\?|$)/.test(r.url())) wrappedAsked = Date.now();
+    // Los datos se piden apenas se decide abrirlo, sin esperar al código del Wrapped:
+    // el chunk queda retenido hasta que salga ese pedido. Si la app los pidiera
+    // después de bajar el código, el reproductor no aparecería nunca. (Comparar
+    // las horas de los dos pedidos no sirve: en localhost salen casi juntos.)
+    let chunkHeld = 0;
+    const wrappedAsked = page.waitForRequest(/\/rpc\/get_wrapped_2026(\?|$)/);
+    wrappedAsked.catch(() => {}); // el fallo lo informa la espera del reproductor
+    await page.route(/WrappedExperience-[^/]*\.js$/, async (route) => {
+      chunkHeld++;
+      await wrappedAsked;
+      await route.continue();
     });
 
     // Tiempos medidos dentro de la página (el sondeo de Playwright llega tarde).
@@ -139,8 +142,7 @@ test.describe("Stability Wrapped 2026", () => {
     expect(t.gone - t.leaving).toBeGreaterThanOrEqual(350);
     await expect(player).toHaveAttribute("data-wr-slide-n", "1");
     expect(calls.wrapped).toBe(1);
-    expect(wrappedAsked).toBeGreaterThan(0);
-    expect(chunkDone === 0 || wrappedAsked <= chunkDone).toBe(true);
+    expect(chunkHeld).toBe(1);
   });
 
   test("música: arranca al pasar de slide, se pausa al mantener y se silencia", async ({ page }) => {

@@ -16,7 +16,8 @@ import { toast } from "sonner";
 import ConfirmActionModal from "../../components/ConfirmActionModal";
 import SortableExerciseRow from "./SortableExerciseRow";
 import CircuitCard from "./CircuitCard";
-import { getBlocksForActiveDay, syncCircuitSeries } from "./circuitBlocks";
+import { getBlocksForActiveDay, pasteCircuit, syncCircuitSeries } from "./circuitBlocks";
+import { copyCircuit, useCopiedCircuit } from "@/lib/circuitClipboard";
 import {
   SELECTABLE_FIELDS,
   getSelectionBounds,
@@ -268,6 +269,38 @@ export default function NewPlan() {
     toast.success("Ejercicios pegados en el día actual");
   };
 
+  const copiedCircuit = useCopiedCircuit();
+  // Hasta que no carga el plan guardado, la pantalla todavía tiene el borrador.
+  const canPasteCircuit = !!copiedCircuit && (!isEditMode || !!loadedPlan);
+  const copiedNames = copiedCircuit?.exercises.map((ex) => ex.exercise_name.trim()).filter(Boolean).join(", ");
+  const pasteCircuitTitle = copiedCircuit
+    ? `Circuito ${copiedCircuit.letter}: ${copiedNames}`
+    : "Primero copiá un circuito";
+
+  const handleCopyCircuit = (letter: string, circuitExercises: PlanExercise[]) => {
+    if (!copyCircuit(letter, circuitExercises)) {
+      toast.error("El circuito no tiene ejercicios con nombre para copiar");
+      return;
+    }
+    toast.success(`Circuito ${letter} copiado. Abrí otro día u otro plan y tocá Pegar Circuito.`);
+  };
+
+  const handlePasteCircuit = () => {
+    if (!copiedCircuit) return;
+    const result = pasteCircuit(exercises, activeDay, copiedCircuit, () => crypto.randomUUID());
+    if (!result) {
+      toast.error("Este día ya tiene el máximo de circuitos (A a H)");
+      return;
+    }
+    commitExercises(() => result.exercises);
+    toast.success(`Circuito pegado como ${result.letter}`);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`circuit-${result.letter}-${result.firstId}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  };
+
   // Hydrate state from loaded plan (edit mode)
   useEffect(() => {
     if (!isEditMode || !loadedPlan || planLoadedRef.current) return;
@@ -346,9 +379,14 @@ export default function NewPlan() {
       setDays(hydratedDays);
       setActiveDay(hydratedDays[0].id);
     }
-    if (hydratedExercises.length > 0) {
-      setExercises(hydratedExercises);
-    }
+    setExercises(hydratedExercises);
+
+    // El historial venía del borrador de la última pestaña: sin esto, Deshacer
+    // reemplazaba los ejercicios del plan guardado por los del borrador.
+    exercisesHistoryRef.current = [hydratedExercises];
+    historyPointerRef.current = 0;
+    setCanUndo(false);
+    setCanRedo(false);
 
     // Get assigned count
     const assignedCount = loadedPlan.training_plan_assignments?.[0]?.count || 0;
@@ -1167,6 +1205,15 @@ export default function NewPlan() {
             >
                <span className="material-symbols-outlined text-[16px]">content_paste</span> Pegar Día
             </button>
+            <button
+               type="button"
+               onClick={handlePasteCircuit}
+               disabled={!canPasteCircuit}
+               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md transition-colors bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+               title={pasteCircuitTitle}
+            >
+               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">content_paste</span> Pegar Circuito
+            </button>
           </div>
         </div>
 
@@ -1285,6 +1332,7 @@ export default function NewPlan() {
                             handleUpdateExercise(lastEx.id, "pause", newRest);
                           }
                         }}
+                        onCopy={() => handleCopyCircuit(block.circuitGroup, block.exercises)}
                       >
                         {block.exercises.map((exercise, index) => {
                           let position: "first" | "middle" | "last" = "middle";
