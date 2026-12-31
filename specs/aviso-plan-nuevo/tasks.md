@@ -1,6 +1,6 @@
 # Tasks: Notificación push de plan nuevo
 
-**Status:** In progress
+**Status:** Done
 **Last updated:** 2026-12-30
 **Design:** [design.md](./design.md)
 
@@ -41,4 +41,4 @@
 - [x] 7. Tarjeta "Activar avisos" y borrado del dispositivo al cerrar sesión. (C1 a C5)
 - [x] 8. Llamada desde `assignPlanToStudents`, sin bloquear. (C6, C10, C12)
 - [x] 9. Claves VAPID, secreto y publicación de la función, con confirmación.
-- [ ] 10. Verificación completa, revisión de permisos por rol, advisors y prueba en un teléfono real.
+- [x] 10. Verificación completa, revisión de permisos por rol, advisors y prueba en un teléfono real.
