@@ -23,5 +23,5 @@ export default function CircuitTimedExercise({ exercise, round, totalRounds, onF
     to: round + 1,
     onFinish,
   });
-  return <TimedPlayer player={player} exercises={exercises} series={totalRounds} startLabel="Iniciar" />;
+  return <TimedPlayer player={player} exercises={exercises} series={totalRounds} startLabel="Iniciar" roundName="Ronda" />;
 }

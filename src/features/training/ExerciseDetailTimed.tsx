@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, LayoutList, PlayCircle, RotateCcw, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatSeconds, timingSummary } from "@/lib/exerciseTiming";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import type { Exercise } from "@/features/training/types";
 import { buildSeriesKey, formatCarga, formatTarget } from "@/features/training/utils/circuitUtils";
-import { seriesSeconds } from "@/features/training/utils/timeline";
+import { buildTimeline, totalSeconds } from "@/features/training/utils/timeline";
+import { durationText, explainBlock } from "@/features/training/utils/timingText";
 import { useTimedPlayer } from "@/features/training/hooks/useTimedPlayer";
 import TimedPlayer from "@/features/training/TimedPlayer";
 import CoachContactButton from "@/features/training/CoachContactButton";
@@ -20,19 +20,38 @@ interface ExerciseDetailTimedProps {
   onGoTo: (index: number) => void;
 }
 
-/** "5 series · 5' cada una · 40" trabajo / 20" pausa · 1' entre series" */
-function blockSummary(exercises: Exercise[], series: number, restBetweenSeries: number): string {
-  const parts = [`${series} ${series === 1 ? "serie" : "series"}`];
-  const header = (exercises.find((ex) => !ex.timing?.custom) ?? exercises[0]).timing;
-  if (header?.scope === "circuit") {
-    const [{ work, rest }] = header.segments;
-    const restText = rest > 0 ? ` / ${formatSeconds(rest)} ${header.restKind}` : "";
-    parts.push(`${formatSeconds(seriesSeconds(exercises))} cada una`, `${formatSeconds(work)} trabajo${restText}`);
-  } else if (header) {
-    parts.push(timingSummary(header));
-  }
-  if (series > 1 && restBetweenSeries > 0) parts.push(`${formatSeconds(restBetweenSeries)} entre series`);
-  return parts.join(" · ");
+/** Qué hay que hacer, en pasos, antes de empezar. */
+function HowTo({ steps, duration }: { steps: string[]; duration: string }) {
+  return (
+    <section className="rounded-2xl border border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm">
+      <h2 className="text-base font-bold text-slate-900 dark:text-white">Cómo se hace</h2>
+      <ol className="mt-3 space-y-3">
+        {steps.map((step, i) => (
+          <li key={step} className="flex gap-3 text-[15px] leading-snug text-slate-700 dark:text-slate-200">
+            {steps.length > 1 && (
+              <span
+                aria-hidden="true"
+                className="shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary dark:bg-blue-500/20 dark:text-blue-300 text-xs font-bold flex items-center justify-center"
+              >
+                {i + 1}
+              </span>
+            )}
+            <span className="pt-0.5">{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-sm leading-snug text-slate-500 dark:text-slate-400">
+        {duration}. El reloj te va diciendo qué hacer y te avisa con un sonido: vos solo seguilo.
+      </p>
+    </section>
+  );
+}
+
+/** "Usá 8 kg", o la indicación del profe tal cual si no son kilos. */
+function loadText(carga: string | undefined): string | null {
+  if (!carga || carga === "-") return null;
+  const text = formatCarga(carga);
+  return text.endsWith("kg") ? `Usá ${text}` : `Carga: ${text}`;
 }
 
 /** Circuito por tiempo, o ejercicio suelto con intervalos: un solo reloj lleva todo. */
@@ -73,6 +92,7 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
 
   const { phase, status } = player;
   const isMoving = status === "running" && (phase?.kind === "work" || phase?.kind === "prep");
+  const hasStarted = status !== "idle" || from > 0 || isFinished;
   const goToList = () => navigate(`/entrenamiento/dia/${dayId}`);
 
   return (
@@ -116,10 +136,11 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
 
       <div className="flex-1 overflow-y-auto overscroll-none px-4 py-4 max-w-lg mx-auto w-full">
         <div className="min-h-[calc(100%+1px)] space-y-4">
-          {status === "idle" && (
-            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
-              {blockSummary(exercises, series, restBetweenSeries)}
-            </p>
+          {status === "idle" && !isFinished && (
+            <HowTo
+              steps={explainBlock(exercises, series, restBetweenSeries)}
+              duration={durationText(totalSeconds(buildTimeline(exercises, series, restBetweenSeries)))}
+            />
           )}
 
           {status === "idle" && isFinished && (
@@ -142,7 +163,7 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
               player={player}
               exercises={exercises}
               series={series}
-              startLabel={from > 0 ? `Iniciar serie ${from + 1}` : "Iniciar"}
+              startLabel={from > 0 ? `Iniciar vuelta ${from + 1}` : "Iniciar"}
             />
           )}
 
@@ -161,11 +182,14 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">{ex.name}</h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {formatTarget(ex)}
-                        {ex.carga && ex.carga !== "-" && ` · Carga: ${formatCarga(ex.carga)}`}
-                      </p>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                        {isCircuit && `${i + 1}. `}
+                        {ex.name}
+                      </h2>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{formatTarget(ex)}</p>
+                      {loadText(ex.carga) && (
+                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-1">{loadText(ex.carga)}</p>
+                      )}
                     </div>
                     {ex.videoUrl && (
                       <a
@@ -180,26 +204,31 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
                     )}
                   </div>
                   {ex.instructions && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">{ex.instructions}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">{ex.instructions}</p>
                   )}
                   {ex.writeWeight && (
                     <div className="mt-3">
-                      {isMoving ? (
-                        <p className="text-xs text-slate-500 dark:text-slate-400">Anotá el peso en el próximo descanso.</p>
+                      {isMoving || !hasStarted ? (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                          En los descansos vas a poder anotar cuántos kilos usaste.
+                        </p>
                       ) : (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-3">
+                          <p className="w-full text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            ¿Cuántos kilos usaste?
+                          </p>
                           {ex.sets.map((set, setIndex) => {
                             const key = buildSeriesKey(ex.id, setIndex);
                             return (
-                              <label key={key} className="text-[10px] text-slate-500 dark:text-slate-400">
-                                Serie {set.setNumber} (kg)
+                              <label key={key} className="text-xs text-slate-500 dark:text-slate-400">
+                                Vuelta {set.setNumber}
                                 <input
                                   type="text"
                                   inputMode="decimal"
-                                  aria-label={`Peso de ${ex.name}, serie ${set.setNumber} (kg)`}
+                                  aria-label={`Peso de ${ex.name}, vuelta ${set.setNumber} (kg)`}
                                   value={seriesLog[key]?.kg ?? ""}
                                   onChange={(e) => updateSeriesLog(key, "kg", e.target.value)}
-                                  className="block w-16 mt-1 text-center text-base font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                  className="block w-20 min-h-[44px] mt-1 text-center text-base font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                                 />
                               </label>
                             );
@@ -228,7 +257,13 @@ export default function ExerciseDetailTimed({ dayExercises, startIndex, endIndex
           </button>
           <button
             onClick={() => onGoTo(endIndex + 1)}
-            className="flex-1 flex items-center justify-center gap-2 bg-primary text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all min-h-[52px]"
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 font-bold text-sm py-3.5 rounded-2xl active:scale-[0.98] transition-all min-h-[52px]",
+              // Hasta terminar, lo principal es el reloj: seguir de largo queda en segundo plano.
+              isFinished
+                ? "bg-primary text-white shadow-lg shadow-primary/30 hover:bg-primary-hover"
+                : "bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200",
+            )}
           >
             {hasNext ? <ArrowRight size={18} aria-hidden="true" /> : <Trophy size={18} aria-hidden="true" />}
             {hasNext ? "Siguiente Ejercicio" : "Finalizar Entrenamiento"}

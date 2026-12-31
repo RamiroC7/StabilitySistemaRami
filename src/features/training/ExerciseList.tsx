@@ -7,6 +7,7 @@ import { QuickSaveModal } from "@/features/training/QuickSaveModal";
 import CoachContactButton from "@/features/training/CoachContactButton";
 import type { Exercise } from "@/features/training/types";
 import { formatTarget } from "@/features/training/utils/circuitUtils";
+import { roundsInWords } from "@/features/training/utils/timingText";
 import { cn } from "@/lib/utils";
 
 const DND_TIP_KEY = "stability_dnd_tip_shown";
@@ -271,8 +272,9 @@ export default function ExerciseList() {
                         </span>
                       ) : (
                         <>
-                          {exercise.sets?.length ?? 0} series
-                          {formatTarget(exercise) && ` × ${formatTarget(exercise)}`}
+                          {exercise.timing
+                            ? `${roundsInWords(exercise.sets.length)} · ${formatTarget(exercise)}`
+                            : `${exercise.sets?.length ?? 0} series${formatTarget(exercise) && ` × ${formatTarget(exercise)}`}`}
                           {exercise.sets?.[0]?.targetWeight
                             ? ` @ ${exercise.sets[0].targetWeight}kg`
                             : ""}
@@ -313,6 +315,8 @@ export default function ExerciseList() {
             } else {
               // Circuit Group Layout
               const seriesCount = group.exercises[0]?.sets?.length ?? 0;
+              const isTimed = group.exercises.every((ex) => ex.timing?.scope === "circuit");
+              const seriesText = `${seriesCount} ${seriesCount === 1 ? "serie" : "series"}`;
               return (
                 <div
                   key={`circuit-${group.circuitGroup}-${groupIdx}`}
@@ -332,7 +336,7 @@ export default function ExerciseList() {
                         Circuito {group.circuitGroup}
                       </p>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wide">
-                        {seriesCount} {seriesCount === 1 ? "serie" : "series"}
+                        {isTimed ? roundsInWords(seriesCount) : seriesText}
                       </p>
                     </div>
                   </div>

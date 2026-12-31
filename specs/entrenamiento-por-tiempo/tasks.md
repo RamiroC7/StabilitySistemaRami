@@ -43,11 +43,11 @@ séptimo de US-5. U = unitaria, E = e2e, M = manual.
 | 4.2 | De un tramo al otro sin descanso extra | U |
 | 4.3 | Un tramo por serie, con descanso en el medio | U |
 | 4.4 | Con un solo tramo no aparecen opciones de tramos | E |
-| 5.1 | Resumen y botón Iniciar, sin "repeticiones" ni "kg" | E |
+| 5.1 | Explicación en pasos y botón Iniciar, sin "repeticiones" ni "kg" | U, E |
 | 5.2 | Cuenta previa de 10 s | U, E |
 | 5.3 | Avanza sola por todas las etapas | U, E |
-| 5.4 | Color y nombre de cada etapa | E |
-| 5.5 | Tiempo restante, ejercicio actual, siguiente y serie | E |
+| 5.4 | Color e instrucción de cada etapa | E |
+| 5.5 | Tiempo restante, ejercicio actual, siguiente y vuelta | E |
 | 5.6 | En pausa o descanso muestra qué viene | E |
 | 5.7 | Pausa del último ejercicio antes del descanso; final de la última serie | U |
 | 5.8 | Sonido y vibración a los 3 s y al cambiar | U |
@@ -125,3 +125,8 @@ Además, una prueba de rendimiento: el reloj no escribe en `localStorage` en cad
   y advisors. Va antes de publicar la app.
 - [ ] **5.4** Prueba en un iPhone y un Android reales: sonido, vibración y pantalla
   prendida. *(5.8, 5.10)*
+
+### 6. Ajustes después de probarlo
+
+- [x] **6.1** Textos del alumno para quien nunca fue al gimnasio, antes y durante el
+  reloj. *(3.3, 5.1, 5.4, 5.5, 7.2)*

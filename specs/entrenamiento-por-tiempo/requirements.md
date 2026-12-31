@@ -116,7 +116,8 @@ alumno sepa si tiene que parar o seguir.
 - THE SYSTEM SHALL permitir elegir entre "Pausa" (valor inicial) y "Suave".
 - THE SYSTEM SHALL permitir que un ejercicio por tiempo empiece por el trabajo
   (valor inicial) o por la parte suave o pausa.
-- THE SYSTEM SHALL mostrarle al alumno el nombre elegido por el profesor.
+- THE SYSTEM SHALL mostrarle al alumno, en palabras comunes, lo que eligió el
+  profesor: descansar, o seguir más suave.
 
 ### US-4: Combinar tramos con tiempos distintos
 
@@ -141,7 +142,8 @@ contar ni tocar el teléfono.
 **Acceptance criteria:**
 
 - WHEN el alumno abre un circuito o ejercicio por tiempo THE SYSTEM SHALL mostrar un
-  resumen ("5 series · 5 min · 40" trabajo / 20" pausa · 60" entre series") y un
+  explicación en pasos, escrita para quien nunca fue a un gimnasio (qué hacer, cuánto
+  descansar, cuántas vueltas y cuánto dura), y un
   botón "Iniciar", y SHALL NOT mostrar repeticiones ni los tiempos como kilos.
 - WHEN toca "Iniciar" THE SYSTEM SHALL hacer una cuenta previa de 10 segundos.
 - WHEN termina una etapa THE SYSTEM SHALL pasar sola a la siguiente: trabajo, pausa,
@@ -149,7 +151,8 @@ contar ni tocar el teléfono.
 - THE SYSTEM SHALL mostrar el trabajo en verde, la pausa o suave en amarillo y el
   descanso entre series en otro color, siempre con el nombre de la etapa escrito.
 - THE SYSTEM SHALL mostrar el tiempo restante, el ejercicio actual, el que sigue y
-  la serie ("Serie 2 de 5").
+  la vuelta ("Vuelta 2 de 5"), con una instrucción en palabras comunes de qué hacer
+  en cada etapa.
 - WHILE dura una pausa o un descanso THE SYSTEM SHALL mostrar qué ejercicio viene.
 - THE SYSTEM SHALL cumplir la pausa del último ejercicio antes del descanso entre
   series (40" + 20" y después 60"); IF es la última serie THEN THE SYSTEM SHALL
@@ -239,3 +242,10 @@ Confirmadas con la aprobación de este documento:
 2. **Cuenta previa:** 10 segundos antes de arrancar, para acomodarse.
 3. **Planes ya cargados:** no se convierten solos; el profesor los pasa a "Por
    tiempo" cuando los edita.
+
+## Cambios después de aprobar
+
+- **2026-12-31, lenguaje del alumno:** al probarlo, el equipo pidió que se entienda sin
+  haber ido nunca al gimnasio. El alumno ya no lee `15" x 10"`, "trabajo" ni "series"
+  en las pantallas por tiempo: lee instrucciones y "vueltas". El profesor sigue
+  viendo la forma corta. Cambia 3.3, 5.1, 5.4, 5.5 y 7.2.

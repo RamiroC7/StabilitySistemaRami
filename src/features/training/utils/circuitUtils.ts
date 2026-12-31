@@ -1,7 +1,8 @@
 import type { NavigateFunction } from "react-router-dom";
 import { toast } from "sonner";
 import type { Exercise, SeriesLog } from "@/features/training/types";
-import { isTimeText, timingSummary } from "@/lib/exerciseTiming";
+import { isTimeText } from "@/lib/exerciseTiming";
+import { timingInWords } from "@/features/training/utils/timingText";
 
 // ─── Key helpers ──────────────────────────────────────────────────────────────
 
@@ -25,7 +26,7 @@ export function formatCarga(carga: string | undefined | null): string {
 
 /** Lo que hay que hacer en una serie: tiempos, minutos o repeticiones. */
 export function formatTarget(exercise: Exercise): string {
-  if (exercise.timing) return timingSummary(exercise.timing);
+  if (exercise.timing) return timingInWords(exercise.timing);
   if (exercise.cardioDurationMin) return `${exercise.cardioDurationMin} min`;
   const reps = exercise.sets[0]?.targetReps;
   return reps ? `${reps} repeticiones` : "";

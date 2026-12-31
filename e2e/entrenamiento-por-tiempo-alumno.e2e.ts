@@ -57,11 +57,15 @@ const doneSets = async (page: Page) =>
 
 test("5.1 a 5.7, 5.14 y 7.2: recorre el circuito solo, de principio a fin", async ({ page }) => {
   await open(page, CIRCUIT);
-  await expect(page.getByText('40" x 20"').first()).toBeVisible(); // 7.2: la lista del día
+  await expect(page.getByText("40 segundos y descansás 20 segundos").first()).toBeVisible();
+  await expect(page.getByText("2 vueltas")).toBeVisible(); // 7.2: la lista del día
   await expect(page.getByText(/40" x 20" repeticiones/)).toHaveCount(0);
   await openBlock(page, "Jumping jacks");
 
-  await expect(page.getByText("2 series · 2' cada una · 40\" trabajo / 20\" pausa · 1' entre series")).toBeVisible();
+  await expect(page.getByText("Hacé cada ejercicio durante 40 segundos y descansá 20 segundos antes del siguiente.")).toBeVisible();
+  await expect(page.getByText("Cuando hiciste los 2, completaste una vuelta. Descansá 1 minuto más.")).toBeVisible();
+  await expect(page.getByText("Hacé 2 vueltas en total.")).toBeVisible();
+  await expect(page.getByText(/Dura unos 5 minutos/)).toBeVisible();
   await expect(page.getByText(/repeticiones/i)).toHaveCount(0);
   await expect(page.getByText(/40" ?kg|20" ?kg/)).toHaveCount(0);
 
@@ -69,22 +73,23 @@ test("5.1 a 5.7, 5.14 y 7.2: recorre el circuito solo, de principio a fin", asyn
   await expect(phase(page)).toHaveText("Preparate");
   await expect(player(page)).toContainText("Jumping jacks");
   await advance(page, 11);
-  await expect(phase(page)).toHaveText("Trabajo");
+  await expect(phase(page)).toHaveText("Hacé ahora");
   await expect(player(page)).toHaveAttribute("data-phase", "work");
   await expect(player(page)).toHaveClass(/emerald/);
   await expect(player(page)).toContainText("39");
-  await expect(player(page)).toContainText("Serie 1 de 2");
-  await expect(player(page)).toContainText("Sigue: Burpees");
+  await expect(player(page)).toContainText("Vuelta 1 de 2");
+  await expect(player(page)).toContainText("Ejercicio 1 de 2");
+  await expect(player(page)).toContainText("Después: Burpees");
 
   await advance(page, 40);
-  await expect(phase(page)).toHaveText("Pausa");
+  await expect(phase(page)).toHaveText("Descansá");
   await expect(player(page)).toHaveClass(/amber/);
-  await expect(player(page)).toContainText("Viene: Burpees");
+  await expect(player(page)).toContainText("Después viene: Burpees");
   await advance(page, 20 + 40 + 20); // Burpees completo, con su pausa
-  await expect(phase(page)).toHaveText("Descanso entre series");
+  await expect(phase(page)).toHaveText("Descansá");
   await expect(player(page)).toHaveClass(/blue/);
-  await expect(player(page)).toContainText("Viene: Jumping jacks");
-  await expect(player(page)).toContainText("Serie 2 de 2");
+  await expect(player(page)).toContainText("Después viene: Jumping jacks");
+  await expect(player(page)).toContainText("Terminaste la vuelta 1 de 2");
   expect(await doneSets(page)).toEqual(["e1-0", "e2-0"]);
 
   await advance(page, 60 + 40 + 20 + 40);
@@ -110,11 +115,11 @@ test("5.9: silenciar, pausar, reanudar, saltar y terminar con confirmación", as
   await expect(player(page)).toContainText("35");
 
   await page.getByRole("button", { name: "Saltar" }).click();
-  await expect(phase(page)).toHaveText("Pausa");
+  await expect(phase(page)).toHaveText("Descansá");
   await page.getByRole("button", { name: "Terminar" }).click();
   await expect(page.getByText("¿Terminar antes?")).toBeVisible();
   await page.getByRole("button", { name: "Cancelar" }).click();
-  await expect(phase(page)).toHaveText("Pausa");
+  await expect(phase(page)).toHaveText("Descansá");
   await page.getByRole("button", { name: "Terminar" }).click();
   await page.getByRole("button", { name: "Sí, terminar" }).click();
   await expect(start(page)).toBeVisible();
@@ -128,7 +133,7 @@ test("5.11 y 5.12: recargar conserva el avance, en marcha y en pausa", async ({ 
   await advance(page, 11);
   await page.reload();
   await advance(page, 45); // 56 s: en la pausa, que va de 50 a 70
-  await expect(phase(page)).toHaveText("Pausa");
+  await expect(phase(page)).toHaveText("Descansá");
   await page.getByRole("button", { name: "Pausar" }).click();
   const before = await player(page).getByTestId("remaining").textContent();
   await page.reload();
@@ -143,7 +148,7 @@ test("5.11: después de un rato fuera de la app muestra la etapa que corresponde
   await start(page).click();
   // fastForward dispara los relojes una sola vez, como un teléfono que se despierta.
   await page.clock.fastForward(135_000);
-  await expect(phase(page)).toHaveText("Descanso entre series");
+  await expect(phase(page)).toHaveText("Descansá");
   expect(await doneSets(page)).toEqual(["e1-0", "e2-0"]);
 });
 
@@ -163,7 +168,7 @@ test("5.15: el video y las notas están a mano sin cortar el reloj", async ({ pa
   await advance(page, 11);
   await expect(page.getByText("Rodillas altas")).toBeVisible();
   await expect(page.getByRole("link", { name: /video/i })).toHaveAttribute("target", "_blank");
-  await expect(phase(page)).toHaveText("Trabajo");
+  await expect(phase(page)).toHaveText("Hacé ahora");
 });
 
 test("al ir a la lista el reloj se pausa, y se puede seguir", async ({ page }) => {
@@ -176,13 +181,14 @@ test("al ir a la lista el reloj se pausa, y se puede seguir", async ({ page }) =
   await openBlock(page, "Jumping jacks");
   await expect(player(page)).toContainText("39");
   await page.getByRole("button", { name: "Reanudar" }).click();
-  await expect(phase(page)).toHaveText("Trabajo");
+  await expect(phase(page)).toHaveText("Hacé ahora");
 });
 
 test("5.16: anota el peso en los descansos y al terminar, y se guarda", async ({ page }) => {
   await open(page, CIRCUIT.map((ex) => (ex.id === "e2" ? { ...ex, write_weight: true } : ex)));
   await openBlock(page, "Jumping jacks");
-  const weight = (n: number) => page.getByLabel(`Peso de Burpees, serie ${n} (kg)`);
+  const weight = (n: number) => page.getByLabel(`Peso de Burpees, vuelta ${n} (kg)`);
+  await expect(weight(1)).toHaveCount(0); // antes de empezar no hay nada que anotar
   await start(page).click();
   await advance(page, 11);
   await expect(weight(1)).toHaveCount(0); // trabajando no se escribe
@@ -222,10 +228,10 @@ test("3.3 y 2.1: un solo ejercicio con ritmo suave muestra ese nombre", async ({
     dbExercise("e3", "Sentadilla", 1),
   ]);
   await openBlock(page, "Elíptico");
-  await expect(page.getByText("2 series · 5' de 20\" x 40\" suave · 1' entre series")).toBeVisible();
+  await expect(page.getByText("Hacé 20 segundos fuerte y seguí 40 segundos suave, sin parar. Repetilo 5 veces seguidas.")).toBeVisible();
   await start(page).click();
   await advance(page, 31);
-  await expect(phase(page)).toHaveText("Suave");
+  await expect(phase(page)).toHaveText("Seguí suave");
 });
 
 test("6.1 y 6.2: dentro de un circuito de fuerza corre su reloj y sigue el circuito", async ({ page }) => {
@@ -238,7 +244,7 @@ test("6.1 y 6.2: dentro de un circuito de fuerza corre su reloj y sigue el circu
   await page.getByRole("button", { name: /Marcar Serie/ }).click();
   await start(page).click();
   await advance(page, 11);
-  await expect(phase(page)).toHaveText("Trabajo");
+  await expect(phase(page)).toHaveText("Hacé ahora");
   await advance(page, 120);
   expect(await doneSets(page)).toEqual(["e1-0", "e2-0"]);
   await expect(page.getByText("Ronda 2 de 2")).toBeVisible();

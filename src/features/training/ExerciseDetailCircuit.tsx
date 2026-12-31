@@ -147,6 +147,7 @@ export default function ExerciseDetailCircuit({
               const isDone = log?.done ?? false;
               const setObj = cEx.sets[activeRoundIndex];
               const isTimed = isTimedExercise(cEx);
+              const hasLoad = !!cEx.carga && cEx.carga !== "-";
 
               return (
                 <Fragment key={cEx.id}>
@@ -306,7 +307,8 @@ export default function ExerciseDetailCircuit({
                                 </div>
                               )}
                             </>
-                          ) : (
+                          ) : null}
+                          {!cEx.writeWeight && (!isTimed || hasLoad) && (
                             <div className="text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800/50 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <span>
                                 Carga:{" "}

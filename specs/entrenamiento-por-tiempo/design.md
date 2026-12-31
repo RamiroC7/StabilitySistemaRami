@@ -176,7 +176,12 @@ avisan qué ejercicio y día corregir y no guardan.
 - Cardio corrido en un ejercicio suelto: sigue `CardioSeriesView`, sin cambios.
 - Colores: verde trabajo, amarillo pausa o suave, azul descanso entre series, gris
   cuenta previa; siempre con el nombre escrito.
-- `ExerciseList` muestra el resumen de tiempos en vez de "repeticiones".
+- Textos del alumno en `utils/timingText.ts`: pasos antes de empezar ("Hacé cada
+  ejercicio durante 15 segundos…"), tiempos de cada ejercicio y duración aproximada.
+  `timingSummary` (`15" x 10"`) queda para el profesor y el texto de respaldo.
+- En el reloj, cada etapa es una instrucción: Preparate, Hacé ahora, Descansá, o Dale
+  fuerte y Seguí suave. El peso se pide recién cuando ya se empezó.
+- `ExerciseList` muestra los tiempos en palabras, en vez de "repeticiones".
 
 ## Cómo corre el reloj
 
