@@ -1,6 +1,6 @@
-import type { NavigateFunction } from "react-router-dom";
-import { toast } from "sonner";
 import type { Exercise, SeriesLog } from "@/features/training/types";
+import { isTimeText } from "@/lib/exerciseTiming";
+import { roundsInWords, timingInWords } from "@/features/training/utils/timingText";
 
 // ─── Key helpers ──────────────────────────────────────────────────────────────
 
@@ -14,12 +14,35 @@ export function buildSeriesKey(exerciseId: string | number, setIndex: number): s
 /**
  * Normalises a raw `carga` string from the DB into a display string.
  * If carga is absent, "-", or empty, returns "—".
- * If it already contains "kg" (case-insensitive), returns it as-is.
+ * If it already contains "kg" (case-insensitive) or is a time (`20"`), returns it as-is.
  * Otherwise appends " kg".
  */
 export function formatCarga(carga: string | undefined | null): string {
   if (!carga || carga === "-") return "—";
-  return carga.toLowerCase().includes("kg") ? carga : `${carga} kg`;
+  return carga.toLowerCase().includes("kg") || isTimeText(carga) ? carga : `${carga} kg`;
+}
+
+/** Lo que hay que hacer en una serie: tiempos, minutos o repeticiones. */
+export function formatTarget(exercise: Exercise): string {
+  if (exercise.timing) return timingInWords(exercise.timing);
+  if (exercise.cardioDurationMin) return `${exercise.cardioDurationMin} min`;
+  const reps = exercise.sets[0]?.targetReps;
+  return reps ? `${reps} repeticiones` : "";
+}
+
+/** Ejercicio en un renglón: "3 series × 10 repeticiones", "1 serie · 15 min c/u". */
+export function exerciseSummary(exercise: Exercise): string {
+  const target = formatTarget(exercise);
+  const count = exercise.sets.length;
+  if (exercise.timing) return `${roundsInWords(count)} · ${target}`;
+  const series = `${count} ${count === 1 ? "serie" : "series"}`;
+  if (exercise.cardioDurationMin) return `${series} · ${target} c/u`;
+  return target ? `${series} × ${target}` : series;
+}
+
+/** Si el ejercicio se hace con reloj. */
+export function isTimedExercise(exercise: Exercise): boolean {
+  return !!exercise.timing || !!exercise.cardioDurationMin;
 }
 
 // ─── Circuit bounds ───────────────────────────────────────────────────────────
@@ -62,6 +85,20 @@ export function getCircuitBounds(
     circuitEndIndex: end,
     circuitExercises,
   };
+}
+
+/**
+ * Lo que recorre un solo reloj desde ese ejercicio: un circuito por tiempo
+ * entero, o un ejercicio suelto con intervalos. null si no se hace así.
+ */
+export function getTimedBlock(
+  exercises: Exercise[],
+  paramIndex: number,
+): { startIndex: number; endIndex: number } | null {
+  const bounds = getCircuitBounds(exercises, paramIndex);
+  if (!bounds) return exercises[paramIndex]?.timing ? { startIndex: paramIndex, endIndex: paramIndex } : null;
+  const isTimed = bounds.circuitExercises.every((ex) => ex.timing?.scope === "circuit");
+  return isTimed ? { startIndex: bounds.circuitStartIndex, endIndex: bounds.circuitEndIndex } : null;
 }
 
 // ─── Circuit set equalization ─────────────────────────────────────────────────
@@ -156,66 +193,4 @@ export function isBetweenExercisesInCircuit(
   return circuitExercises.some(
     (cEx) => seriesLog[buildSeriesKey(cEx.id, activeRoundIndex)]?.done
   );
-}
-
-// ─── Inline handler builder (used by the ExerciseDetail orchestrator) ──────────
-
-/**
- * Returns the `handleCompleteCircuitSet` callback.
- * Lives here (not in ExerciseDetailCircuit.tsx) so that component file only
- * exports a component — react-refresh/only-export-components.
- */
-export function buildCompleteCircuitSetHandler({
-  exerciseId,
-  exerciseRestSeconds,
-  activeRoundIndex,
-  totalRounds,
-  paramIndex,
-  circuitEndIndex,
-  circuitStartIndex,
-  dayId,
-  markSetDone,
-  startRestTimer,
-  stopRestTimer,
-  navigate,
-}: {
-  exerciseId: string | number;
-  exerciseRestSeconds: number;
-  activeRoundIndex: number;
-  totalRounds: number;
-  paramIndex: number;
-  circuitEndIndex: number;
-  circuitStartIndex: number;
-  dayId: string | undefined;
-  markSetDone: (key: string) => void;
-  startRestTimer: (seconds: number, setIndex: number, exerciseId?: string) => void;
-  stopRestTimer: () => void;
-  navigate: NavigateFunction;
-}) {
-  return () => {
-    const key = buildSeriesKey(exerciseId, activeRoundIndex);
-    markSetDone(key);
-
-    const isLastExerciseInCircuit = paramIndex === circuitEndIndex;
-
-    if (exerciseRestSeconds > 0) {
-      startRestTimer(exerciseRestSeconds, activeRoundIndex, String(exerciseId));
-    } else {
-      stopRestTimer();
-    }
-
-    if (!isLastExerciseInCircuit) {
-      navigate(`/entrenamiento/dia/${dayId}/ejercicio/${paramIndex + 2}`, {
-        replace: true,
-      });
-    } else {
-      if (activeRoundIndex + 1 < totalRounds) {
-        navigate(`/entrenamiento/dia/${dayId}/ejercicio/${circuitStartIndex + 1}`, {
-          replace: true,
-        });
-      } else {
-        toast.success("¡Circuito completado!");
-      }
-    }
-  };
 }

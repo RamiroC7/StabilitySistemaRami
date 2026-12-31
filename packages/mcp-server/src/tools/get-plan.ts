@@ -36,6 +36,7 @@ interface ExerciseRow {
   carga: string;
   pause: string;
   notes: string | null;
+  timing: unknown;
   display_order: number;
 }
 
@@ -53,7 +54,7 @@ const DAYS_SQL = `
 `;
 
 const EXERCISES_SQL = `
-  select day_id, stage_name, exercise_name, series, reps, carga, pause, notes, display_order
+  select day_id, stage_name, exercise_name, series, reps, carga, pause, notes, timing, display_order
   from public.training_plan_exercises
   where day_id = any($1::uuid[])
   order by display_order asc
@@ -98,6 +99,8 @@ export async function getPlanHandler(args: { plan_id: string }): Promise<CallToo
         carga: ex.carga,
         pause: ex.pause,
         notes: ex.notes,
+        // Segundos de trabajo y pausa, o null si se hace por repeticiones.
+        timing: ex.timing ?? null,
       })),
     })),
   };
@@ -115,7 +118,7 @@ export function registerGetPlan(server: McpServer): void {
       title: "Detalle de un plan de entrenamiento",
       description:
         "Devuelve el contenido completo de un plan: sus dias y, por cada dia, los ejercicios " +
-        "con etapa, series, repeticiones, carga y pausa, en el orden definido.",
+        "con etapa, series, repeticiones, carga, pausa y tiempos (timing), en el orden definido.",
       inputSchema,
       annotations: {
         readOnlyHint: true,

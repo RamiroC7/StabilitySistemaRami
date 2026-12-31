@@ -1,4 +1,7 @@
 import { SkipForward } from "lucide-react";
+import { cn } from "@/lib/utils";
+import TimerRing from "@/features/training/components/TimerRing";
+import { TIMER_BUTTON, TIMER_TONES } from "@/features/training/utils/timerTones";
 
 interface RestTimerProps {
   remaining: number;
@@ -6,48 +9,17 @@ interface RestTimerProps {
   onCancel: () => void;
 }
 
-/**
- * Purely presentational rest timer widget.
- * Receives `remaining` and `total` seconds as props; the countdown logic lives
- * in `useRestTimer`.
- */
+/** Descanso en curso. La cuenta la lleva `useRestTimer`. */
 export default function RestTimer({ remaining, total, onCancel }: RestTimerProps) {
-  const pct = total > 0 ? (remaining / total) * 100 : 0;
-
+  const tone = TIMER_TONES.rest;
   return (
-    <div className="flex flex-col items-center gap-2 bg-slate-900 rounded-2xl py-3 px-4 my-2 max-w-xs mx-auto">
-      {/* Circular progress */}
-      <div className="relative w-16 h-16">
-        <svg className="w-full h-full -rotate-90" viewBox="0 0 80 80">
-          <circle cx="40" cy="40" r="36" fill="none" stroke="#1e293b" strokeWidth="5" />
-          <circle
-            cx="40"
-            cy="40"
-            r="36"
-            fill="none"
-            stroke="#0056b2"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${2 * Math.PI * 36}`}
-            strokeDashoffset={`${2 * Math.PI * 36 * (1 - pct / 100)}`}
-            className="transition-all duration-1000"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-3xl font-bold text-white tabular-nums tracking-tight">
-            {remaining}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between w-full mt-1 px-1">
-        <p className="text-xs font-semibold text-slate-300">Descansando…</p>
-        <button
-          onClick={onCancel}
-          className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
-          title="Saltar descanso"
-        >
-          <SkipForward size={18} />
+    <div data-testid="rest-timer" className={cn("flex items-center justify-center gap-5 rounded-2xl border p-4", tone.card)}>
+      <TimerRing remaining={remaining} total={total} tone="rest" isCompact />
+      <div className="flex flex-col items-center gap-3">
+        <p className={cn("rounded-full px-5 py-1.5 text-lg font-black leading-tight", tone.badge)}>Descansá</p>
+        <button type="button" onClick={onCancel} className={cn("px-4", TIMER_BUTTON.neutral)}>
+          <SkipForward size={16} aria-hidden="true" />
+          Saltar descanso
         </button>
       </div>
     </div>

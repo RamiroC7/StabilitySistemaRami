@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { X, Loader2, Save } from "lucide-react";
 import { useWorkoutCompletions } from "@/hooks/useWorkoutCompletions";
-import { useAuthStore } from "@/features/auth/store/authStore";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
-import { supabase } from "@/lib/supabase";
+import { buildSeriesKey } from "@/features/training/utils/circuitUtils";
+import { buildExerciseLogs } from "@/features/training/utils/weightLog";
 import { cn } from "@/lib/utils";
 import { useModalFocusTrap } from "@/components/ui/Modal";
 import type { WorkoutDay, SeriesLog } from "@/features/training/types";
@@ -53,10 +53,8 @@ interface QuickSaveModalProps {
   isOpen: boolean;
   onClose: () => void;
   workoutDay: WorkoutDay;
-  quickWeights: Record<string, { kg: string; reps: string }>;
   assignmentId: string;
   dayNumber: number;
-  onSuccess: () => void;
 }
 
 // ── Component ──────────────────────────────────────────────────────────────
@@ -65,14 +63,12 @@ export function QuickSaveModal({
   isOpen,
   onClose,
   workoutDay,
-  quickWeights,
   assignmentId,
   dayNumber,
-  onSuccess,
 }: QuickSaveModalProps) {
   const navigate = useNavigate();
   const { saveCompletion } = useWorkoutCompletions();
-  const professor = useAuthStore((s) => s.professor);
+  const savedLog = useTrainingStore((s) => s.seriesLog);
   const initialMood = useTrainingStore((s) => s.initialMood);
   const resetTraining = useTrainingStore((s) => s.resetTraining);
 
@@ -93,13 +89,13 @@ export function QuickSaveModal({
 
   if (!isOpen) return null;
 
-  // Build a full seriesLog from the weights entered (mark all sets as done)
+  // Lo cargado hasta ahora, con todas las series como hechas
   const buildSeriesLog = (): SeriesLog => {
     const log: SeriesLog = {};
     for (const ex of workoutDay.exercises) {
       for (let i = 0; i < ex.sets.length; i++) {
-        const key = `${ex.id}-${i}`;
-        const entry = quickWeights[key];
+        const key = buildSeriesKey(ex.id, i);
+        const entry = savedLog[key];
         log[key] = {
           kg: entry?.kg || ex.sets[i].targetWeight?.toString() || "",
           reps: entry?.reps || ex.sets[i].targetReps || "",
@@ -147,59 +143,11 @@ export function QuickSaveModal({
       totalSetsDone: totalSets,
       seriesLog,
       durationMinutes,
+      exerciseLogs: buildExerciseLogs(workoutDay, dayNumber, savedLog),
     });
 
     if (result.success) {
-      // Save exercise_weight_logs for exercises that require weight registration
-      const exercisesToLog = workoutDay.exercises.filter(
-        (ex) => ex.writeWeight,
-      );
-      if (exercisesToLog.length > 0 && professor?.id) {
-        const logsToInsert = exercisesToLog
-          .map((ex) => {
-            const setsDetail = ex.sets.map((set, i) => {
-              const key = `${ex.id}-${i}`;
-              const entry = quickWeights[key];
-              return {
-                set_number: set.setNumber,
-                target_reps: set.targetReps,
-                actual_reps: entry?.reps ? entry.reps : null,
-                kg: entry?.kg ? parseFloat(entry.kg) : null,
-              };
-            });
-
-            // Solo guardar si al menos una serie tiene datos reales
-            const hasRealData = setsDetail.some(
-              (s) => s.kg != null && s.kg > 0 && s.actual_reps != null && s.actual_reps !== ""
-            );
-            if (!hasRealData) return null;
-
-            return {
-              student_id: professor.id,
-              assignment_id: assignmentId,
-              exercise_id: String(ex.id),
-              exercise_name: ex.name,
-              plan_day_number: dayNumber,
-              plan_day_name: workoutDay.name,
-              series: ex.sets.length,
-              sets_detail: setsDetail,
-            };
-          })
-          .filter(Boolean);
-
-        if (logsToInsert.length > 0) {
-          const { error } = await supabase
-            .from("exercise_weight_logs")
-            .insert(logsToInsert);
-
-          if (error) {
-            console.error("[QuickSaveModal] Error saving weight logs:", error);
-          }
-        }
-      }
-
-      toast.success("¡Entrenamiento guardado! 💪");
-      onSuccess();
+      toast.success(result.queued ? "Guardado 📶 se sincroniza cuando vuelva la conexión" : "¡Entrenamiento guardado! 💪");
       resetTraining();
       navigate("/entrenamiento", { replace: true });
     } else {
@@ -238,10 +186,10 @@ export function QuickSaveModal({
         <div className="flex items-center justify-between px-5 pt-2 pb-4 border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-slate-900 z-10">
           <div>
             <h2 id={titleId} className="text-base font-bold text-slate-900 dark:text-white">
-              Registrar sensaciones
+              Guardar entrenamiento
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Campos con * son obligatorios
+              Se guardan todas las series como hechas. Completá lo que tiene *
             </p>
           </div>
           <button
@@ -260,7 +208,7 @@ export function QuickSaveModal({
           <div>
             <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Esfuerzo percibido (RPE) <span className="text-red-500">*</span>
+                ¿Qué tan difícil fue hoy? <span className="text-red-500">*</span>
               </p>
               {rpe && (
                 <span className="text-xs text-slate-500 dark:text-slate-400">

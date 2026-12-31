@@ -2,10 +2,9 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
-import {
-  useWorkoutCompletions,
-  type ExerciseLogInput,
-} from "@/hooks/useWorkoutCompletions";
+import { useWorkoutCompletions } from "@/hooks/useWorkoutCompletions";
+import { pendingSetsCount } from "@/features/training/utils/workoutProgress";
+import { buildExerciseLogs } from "@/features/training/utils/weightLog";
 import { cn } from "@/lib/utils";
 import { Loader2, Save, Timer } from "lucide-react";
 
@@ -57,6 +56,14 @@ export default function WorkoutComplete() {
     updateActivity();
   }, [updateActivity]);
 
+  const pendingDayId = useTrainingStore((s) => s.pendingDayId);
+  const reopenWorkout = useTrainingStore((s) => s.reopenWorkout);
+  const pendingSets = currentDay ? pendingSetsCount(currentDay.exercises, seriesLog) : 0;
+  const handleGoBack = () => {
+    reopenWorkout();
+    navigate(`/entrenamiento/dia/${pendingDayId}`, { replace: true });
+  };
+
   const doneSets = Object.values(seriesLog).filter((s) => s.done).length;
 
   // Calculate elapsed duration for display
@@ -105,7 +112,7 @@ export default function WorkoutComplete() {
 
   const handleGoHome = async () => {
     if (!rpe || !mood) {
-      toast.error("Por favor completa ambos campos obligatorios (*)");
+      toast.error("Contanos qué tan difícil fue y cómo te sentiste (*)");
       return;
     }
 
@@ -118,45 +125,9 @@ export default function WorkoutComplete() {
         ? Math.round((Date.now() - workoutStartedAt) / 60000)
         : null;
 
-      // Ejercicios con peso a registrar — se mandan JUNTO con la completion
-      // (misma cola offline si hace falta) para que nunca quede una fila
-      // sincronizada sin la otra.
-      const exercisesToLog =
-        currentDay?.exercises.filter((ex) => ex.writeWeight) ?? [];
-
-      const exerciseLogs: ExerciseLogInput[] = exercisesToLog
-        .map((ex) => {
-          const setsDetail = ex.sets.map((set, setIndex) => {
-            const key = `${ex.id}-${setIndex}`;
-            const log = seriesLog[key];
-            return {
-              set_number: set.setNumber,
-              target_reps: set.targetReps,
-              actual_reps: log?.reps || null,
-              kg: log?.kg ? parseFloat(log.kg) : null,
-            };
-          });
-
-          // Solo guardar si al menos una serie tiene datos reales
-          const hasRealData = setsDetail.some(
-            (s) =>
-              s.kg != null &&
-              s.kg > 0 &&
-              s.actual_reps != null &&
-              s.actual_reps !== "",
-          );
-          if (!hasRealData) return null;
-
-          return {
-            exerciseId: String(ex.id),
-            exerciseName: ex.name,
-            planDayNumber: currentDayNumber,
-            planDayName: currentDay?.name ?? "",
-            series: ex.sets.length,
-            setsDetail,
-          };
-        })
-        .filter((log): log is ExerciseLogInput => log !== null);
+      // Los pesos van JUNTO con la completion (misma cola offline si hace falta)
+      // para que nunca quede una fila sincronizada sin la otra.
+      const exerciseLogs = currentDay ? buildExerciseLogs(currentDay, currentDayNumber, seriesLog) : [];
 
       const result = await saveCompletion({
         assignmentId,
@@ -186,7 +157,7 @@ export default function WorkoutComplete() {
         navigate("/entrenamiento", { replace: true });
       } else {
         console.error("Error al guardar:", result.error);
-        toast.error("No se pudo guardar. Intenta de nuevo.");
+        toast.error("No se pudo guardar. Intentá de nuevo.");
       }
       setIsSaving(false);
     } else {
@@ -197,12 +168,12 @@ export default function WorkoutComplete() {
 
   // Congratulations message based on RPE
   const getMessage = () => {
-    if (!rpe) return "¡Excelente esfuerzo hoy! Sigue así. 🎉";
+    if (!rpe) return "¡Excelente esfuerzo hoy! Seguí así. 🎉";
     if (rpe <= 4)
-      return "Entrenamiento fluido. Considera aumentar la carga la próxima vez. 🚀";
+      return "Entrenamiento fluido. Probá aumentar la carga la próxima vez. 🚀";
     if (rpe <= 7)
       return "¡Gran trabajo! Ese es el esfuerzo que construye músculo. 💪";
-    return "¡Bestia! Diste todo hoy. Descansa bien esta noche. 🔥";
+    return "¡Bestia! Diste todo hoy. Descansá bien esta noche. 🔥";
   };
 
   return (
@@ -237,13 +208,20 @@ export default function WorkoutComplete() {
         </div>
       )}
 
+      {pendingSets > 0 && (
+        <p className="mt-4 w-full rounded-2xl border border-amber-300 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-center text-amber-900 dark:text-amber-200">
+          {pendingSets === 1 ? "Quedó 1 serie sin marcar." : `Quedaron ${pendingSets} series sin marcar.`} Podés guardar igual o
+          volver a completarlas.
+        </p>
+      )}
+
       {/* ── RPE selector ─────────────────────────────────────────── */}
       <div className="w-full mt-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-5 shadow-sm">
         <p className="text-sm font-bold text-slate-900 dark:text-white mb-1">
           ¿Qué tan difícil fue hoy? *
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-          Escala de esfuerzo percibido (RPE 1–10)
+          1 es muy fácil; 10, lo máximo que podías dar
         </p>
 
         {/* Grid 5x2 */}
@@ -276,7 +254,7 @@ export default function WorkoutComplete() {
         {rpe && (
           <div className="mt-3 flex items-center justify-center gap-2">
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              RPE {rpe}:
+              {rpe}:
             </span>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               {RPE_LABELS[rpe]}
@@ -381,8 +359,18 @@ export default function WorkoutComplete() {
           ) : (
             <Save size={18} />
           )}
-          {isSaving ? "Guardando..." : "Guardar y Volver al Inicio"}
+          {isSaving ? "Guardando..." : "Guardar y volver al inicio"}
         </button>
+        {currentDay && pendingDayId && (
+          <button
+            type="button"
+            onClick={handleGoBack}
+            disabled={isSaving}
+            className="w-full mt-2 text-sm font-semibold text-slate-600 dark:text-slate-300 min-h-[48px]"
+          >
+            Volver al entrenamiento
+          </button>
+        )}
       </div>
     </div>
   );

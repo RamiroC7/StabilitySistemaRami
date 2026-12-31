@@ -1,9 +1,17 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import type { PlanExercise } from "@/lib/types";
+import { pauseText } from "@/lib/exerciseTiming";
+import CircuitTimingFields from "./CircuitTimingFields";
+import OptionToggle from "./OptionToggle";
+import TimeField from "./TimeField";
+import { circuitRestSeconds, isTimedCircuit, setCircuitTimed } from "./planTiming";
 
 interface CircuitCardProps {
     id: string;
     circuitGroup: string;
+    exercises: PlanExercise[];
+    updateExercises: (updater: (prev: PlanExercise[]) => PlanExercise[]) => void;
     series: string | number;
     onUpdateSeries: (value: string | number) => void;
     restBetweenRounds: string | number;
@@ -15,6 +23,8 @@ interface CircuitCardProps {
 export default function CircuitCard({ 
     id, 
     circuitGroup, 
+    exercises,
+    updateExercises,
     series, 
     onUpdateSeries, 
     restBetweenRounds,
@@ -37,6 +47,8 @@ export default function CircuitCard({
         zIndex: isDragging ? 10 : 1,
         boxShadow: isDragging ? "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)" : "none",
     };
+
+    const isTimed = isTimedCircuit(exercises);
 
     return (
         <div
@@ -65,6 +77,19 @@ export default function CircuitCard({
                     </span>
                 </div>
                 <div className="flex items-center gap-4">
+                    <OptionToggle
+                        label={`Cómo se hace el circuito ${circuitGroup}`}
+                        value={isTimed ? "time" : "reps"}
+                        options={[
+                            { value: "reps", label: "Por repeticiones" },
+                            { value: "time", label: "Por tiempo" },
+                        ]}
+                        onChange={(mode) =>
+                            updateExercises((prev) =>
+                                setCircuitTimed(prev, exercises.map((ex) => ex.id), mode === "time"),
+                            )
+                        }
+                    />
                     <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
                             Series:
@@ -82,17 +107,29 @@ export default function CircuitCard({
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide" title="Descanso al terminar una vuelta completa del circuito">
-                            Descanso entre series (s):
+                            {isTimed ? "Descanso entre series:" : "Descanso entre series (s):"}
                         </span>
-                        <input
-                            className="w-16 h-8 text-center text-sm font-semibold bg-white dark:bg-gray-800 rounded border border-blue-200 dark:border-blue-900 focus:ring-1 focus:ring-primary p-0 shadow-sm text-center"
-                            type="text"
-                            placeholder="ej: 90"
-                            value={restBetweenRounds !== undefined && restBetweenRounds !== null ? restBetweenRounds : ""}
-                            onChange={(e) => {
-                                onUpdateRestBetweenRounds(e.target.value);
-                            }}
-                        />
+                        {isTimed ? (
+                            <TimeField
+                                label="Descanso entre series"
+                                value={circuitRestSeconds(String(restBetweenRounds ?? ""))}
+                                placeholder={'60"'}
+                                onChange={(seconds, text) =>
+                                    onUpdateRestBetweenRounds(seconds === null ? text : pauseText(seconds))
+                                }
+                                className="w-16"
+                            />
+                        ) : (
+                            <input
+                                className="w-16 h-8 text-center text-sm font-semibold bg-white dark:bg-gray-800 rounded border border-blue-200 dark:border-blue-900 focus:ring-1 focus:ring-primary p-0 shadow-sm text-center"
+                                type="text"
+                                placeholder="ej: 90"
+                                value={restBetweenRounds !== undefined && restBetweenRounds !== null ? restBetweenRounds : ""}
+                                onChange={(e) => {
+                                    onUpdateRestBetweenRounds(e.target.value);
+                                }}
+                            />
+                        )}
                     </div>
                     <button
                         type="button"
@@ -105,6 +142,7 @@ export default function CircuitCard({
                     </button>
                 </div>
             </div>
+            {isTimed && <CircuitTimingFields exercises={exercises} updateExercises={updateExercises} />}
             {/* Rows */}
             <div className="divide-y divide-gray-100 dark:divide-gray-800 bg-white/30 dark:bg-gray-900/30">
                 {children}

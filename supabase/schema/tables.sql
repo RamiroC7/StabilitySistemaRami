@@ -136,6 +136,7 @@ CREATE TABLE public.training_plan_exercises (
     carga               text        NOT NULL DEFAULT '-'::text,
     cardio_duration_min integer     NULL,
     circuit_group       text        NULL,
+    timing              jsonb       NULL, -- migración 20261231000000_exercise_timing
     CONSTRAINT training_plan_exercises_pkey          PRIMARY KEY (id),
     CONSTRAINT training_plan_exercises_day_id_fkey   FOREIGN KEY (day_id)   REFERENCES public.training_plan_days(id) ON DELETE CASCADE,
     CONSTRAINT training_plan_exercises_stage_id_fkey FOREIGN KEY (stage_id) REFERENCES public.exercise_stages(id)   ON DELETE SET NULL

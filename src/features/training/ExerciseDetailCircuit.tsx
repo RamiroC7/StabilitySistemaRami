@@ -1,19 +1,20 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import type { Exercise, SeriesLog } from "@/features/training/types";
 import {
   ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Info,
   LayoutList,
   PlayCircle,
-  Trophy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RestTimer from "@/features/training/components/RestTimer";
-import { buildSeriesKey, formatCarga } from "@/features/training/utils/circuitUtils";
+import { buildSeriesKey, formatCarga, formatTarget, isTimedExercise } from "@/features/training/utils/circuitUtils";
+import CircuitTimedExercise from "@/features/training/CircuitTimedExercise";
+import { nextInCircuit } from "@/features/training/utils/workoutProgress";
+import NextButton from "@/features/training/components/NextButton";
 import CoachContactButton from "@/features/training/CoachContactButton";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -32,6 +33,8 @@ interface ExerciseDetailCircuitProps {
   localRestSecondsLeft: number | null;
   restSecondsTotal: number | null;
   seriesLog: SeriesLog;
+  /** Descanso que viene del ejercicio anterior. */
+  carriedRest: ReactNode;
   onCompleteSet: () => void;
   onNext: () => void;
   onPrev: () => void;
@@ -58,6 +61,7 @@ export default function ExerciseDetailCircuit({
   isTimerRunning,
   localRestSecondsLeft,
   restSecondsTotal,
+  carriedRest,
   seriesLog,
   onCompleteSet,
   onNext,
@@ -67,6 +71,12 @@ export default function ExerciseDetailCircuit({
   const navigate = useNavigate();
   const { dayId } = useParams<{ dayId: string }>();
   const { goToExercise, updateSeriesLog } = useTrainingStore();
+
+  // En circuitos largos, el que toca puede quedar fuera de la pantalla.
+  const activeCardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    activeCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [paramIndex]);
 
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-[#f7f9fc] dark:bg-slate-950">
@@ -121,8 +131,10 @@ export default function ExerciseDetailCircuit({
       </div>
 
       {/* ── Content ────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto overscroll-none px-4 py-4 max-w-lg mx-auto w-full">
+      <div className="flex-1 overflow-y-auto overscroll-none px-4 pt-4 pb-24 max-w-lg mx-auto w-full">
         <div className="min-h-[calc(100%+1px)] space-y-4">
+
+          {carriedRest}
 
           {/* Rest Timer — between rounds (shown above the list) */}
           {isTimerRunning &&
@@ -145,6 +157,8 @@ export default function ExerciseDetailCircuit({
               const log = seriesLog[key];
               const isDone = log?.done ?? false;
               const setObj = cEx.sets[activeRoundIndex];
+              const isTimed = isTimedExercise(cEx);
+              const hasLoad = !!cEx.carga && cEx.carga !== "-";
 
               return (
                 <Fragment key={cEx.id}>
@@ -164,6 +178,7 @@ export default function ExerciseDetailCircuit({
                     )}
 
                   <div
+                    ref={isActive ? activeCardRef : undefined}
                     onClick={() => {
                       if (!isActive) {
                         goToExercise(globalIdx);
@@ -233,7 +248,7 @@ export default function ExerciseDetailCircuit({
                         <p>
                           Objetivo:{" "}
                           <span className="font-semibold">
-                            {setObj.targetReps} repeticiones
+                            {formatTarget(cEx)}
                           </span>
                           {setObj.targetWeight ? ` @ ${setObj.targetWeight}kg` : ""}
                         </p>
@@ -252,9 +267,20 @@ export default function ExerciseDetailCircuit({
                           <div className="flex items-center gap-2.5 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-xl mb-2">
                             <Info size={14} className="text-blue-600 dark:text-blue-400" />
                             <p className="text-[10px] font-medium text-blue-700 dark:text-blue-300">
-                              Registrá el peso y las reps reales a continuación:
+                              {isTimed
+                                ? "Registrá el peso a continuación:"
+                                : "Registrá el peso y las reps reales a continuación:"}
                             </p>
                           </div>
+                        )}
+
+                        {isTimed && !isDone && (
+                          <CircuitTimedExercise
+                            exercise={cEx}
+                            round={activeRoundIndex}
+                            totalRounds={totalRounds}
+                            onFinish={onCompleteSet}
+                          />
                         )}
 
                         <div className="flex items-center gap-2 max-w-xs">
@@ -275,23 +301,26 @@ export default function ExerciseDetailCircuit({
                                   className="w-full text-center text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                                 />
                               </div>
-                              <div className="flex-1">
-                                <label className="text-[9px] text-slate-500 dark:text-slate-400 mb-1 block">
-                                  Repeticiones
-                                </label>
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  placeholder={setObj?.targetReps}
-                                  value={log?.reps ?? ""}
-                                  onChange={(e) =>
-                                    updateSeriesLog(key, "reps", e.target.value)
-                                  }
-                                  className="w-full text-center text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                                />
-                              </div>
+                              {!isTimed && (
+                                <div className="flex-1">
+                                  <label className="text-[9px] text-slate-500 dark:text-slate-400 mb-1 block">
+                                    Repeticiones
+                                  </label>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    placeholder={setObj?.targetReps}
+                                    value={log?.reps ?? ""}
+                                    onChange={(e) =>
+                                      updateSeriesLog(key, "reps", e.target.value)
+                                    }
+                                    className="w-full text-center text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                  />
+                                </div>
+                              )}
                             </>
-                          ) : (
+                          ) : null}
+                          {!cEx.writeWeight && (!isTimed || hasLoad) && (
                             <div className="text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800/50 flex flex-wrap items-center gap-x-3 gap-y-1">
                               <span>
                                 Carga:{" "}
@@ -299,29 +328,41 @@ export default function ExerciseDetailCircuit({
                                   {formatCarga(cEx.carga)}
                                 </span>
                               </span>
-                              <span className="text-slate-300 dark:text-slate-700">•</span>
-                              <span>
-                                Repeticiones:{" "}
-                                <span className="font-bold text-slate-800 dark:text-white">
-                                  {setObj?.targetReps}
-                                </span>
-                              </span>
+                              {!isTimed && (
+                                <>
+                                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                                  <span>
+                                    Repeticiones:{" "}
+                                    <span className="font-bold text-slate-800 dark:text-white">
+                                      {setObj?.targetReps}
+                                    </span>
+                                  </span>
+                                </>
+                              )}
                             </div>
                           )}
                         </div>
 
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onCompleteSet();
-                          }}
-                          className="mt-2 w-full max-w-xs flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-bold text-xs py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98]"
-                        >
-                          <CheckCircle2 size={14} />
-                          {cEx.restSeconds > 0
-                            ? `Marcar Serie y Descansar (${cEx.restSeconds}s)`
-                            : "Marcar Serie"}
-                        </button>
+                        {isDone && (
+                          <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 size={14} aria-hidden="true" />
+                            Ya hiciste todas las series
+                          </p>
+                        )}
+                        {!isTimed && !isDone && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onCompleteSet();
+                            }}
+                            className="mt-2 w-full max-w-xs flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-bold text-sm py-3 min-h-[48px] rounded-xl shadow-md transition-all active:scale-[0.98]"
+                          >
+                            <CheckCircle2 size={14} />
+                            {cEx.restSeconds > 0
+                              ? `Marcar serie y descansar (${cEx.restSeconds}s)`
+                              : "Marcar serie"}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -350,22 +391,7 @@ export default function ExerciseDetailCircuit({
               <ArrowLeft size={18} />
             </button>
 
-            <button
-              onClick={onNext}
-              className="flex-1 flex items-center justify-center gap-2 bg-primary text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg shadow-primary/30 hover:bg-primary-hover active:scale-[0.98] transition-all min-h-[52px]"
-            >
-              {paramIndex + 1 < totalExercises ? (
-                <>
-                  <ArrowRight size={18} />
-                  Siguiente Ejercicio
-                </>
-              ) : (
-                <>
-                  <Trophy size={18} />
-                  Finalizar Entrenamiento
-                </>
-              )}
-            </button>
+            <NextButton hasNext={paramIndex + 1 < totalExercises} isFinished={nextInCircuit(circuitExercises, seriesLog) === null} onClick={onNext} />
           </div>
         </div>
       </div>

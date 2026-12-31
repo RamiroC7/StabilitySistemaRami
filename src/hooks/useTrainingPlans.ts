@@ -3,6 +3,8 @@ import { supabase } from "../lib/supabase";
 import { useAuthStore } from "../features/auth/store/authStore";
 import { useDataCacheStore } from "../store/dataCacheStore";
 import type { PlanExercise } from "../lib/types";
+import type { DraftTiming } from "../lib/exerciseTiming";
+import { toExerciseRow } from "../lib/planExerciseRow";
 import type { Professor } from "../features/auth/store/authStore";
 import { notifyNewPlan } from "@/features/notifications/push";
 
@@ -35,6 +37,7 @@ interface TrainingPlanExercise {
   write_weight?: boolean;
   cardio_duration_min?: number | null;
   circuit_group?: string | null;
+  timing?: DraftTiming | null;
 }
 
 interface SavePlanData {
@@ -191,19 +194,8 @@ export function useTrainingPlans() {
 
           return {
             day_id: newDayId,
-            stage_id: ex.stage_id || null,
-            stage_name: ex.stage_name || '-',
-            exercise_name: ex.exercise_name,
-            video_url: ex.video_url || null,
-            series: typeof ex.series === 'number' ? ex.series : (parseInt(ex.series as string) || 0),
-            reps: ex.reps || '-',
-            carga: ex.carga || '-',
-            pause: ex.pause || '-',
-            notes: ex.notes || null,
+            ...toExerciseRow(ex),
             display_order: index,
-            write_weight: ex.write_weight ?? false,
-            cardio_duration_min: ex.cardio_duration_min !== undefined && ex.cardio_duration_min !== '' ? Number(ex.cardio_duration_min) : null,
-            circuit_group: ex.circuit_group || null,
           };
         })
         .filter((ex) => ex !== null);
@@ -422,19 +414,8 @@ export function useTrainingPlans() {
         return {
           id: ex.id,
           day_id: dbDayId,
-          stage_id: ex.stage_id || null,
-          stage_name: ex.stage_name || '-',
-          exercise_name: ex.exercise_name,
-          video_url: ex.video_url || null,
-          series: typeof ex.series === 'number' ? ex.series : (parseInt(ex.series as string) || 0),
-          reps: ex.reps || '-',
-          carga: ex.carga || '-',
-          pause: ex.pause || '-',
-          notes: ex.notes || null,
+          ...toExerciseRow(ex),
           display_order: displayOrder,
-          write_weight: ex.write_weight ?? false,
-          cardio_duration_min: ex.cardio_duration_min !== undefined && ex.cardio_duration_min !== '' ? Number(ex.cardio_duration_min) : null,
-          circuit_group: ex.circuit_group || null,
         };
       });
 
@@ -456,19 +437,8 @@ export function useTrainingPlans() {
         const displayOrder = dayExercises.indexOf(ex);
         newExercisesData.push({
           day_id: dbDayId,
-          stage_id: ex.stage_id || null,
-          stage_name: ex.stage_name || '-',
-          exercise_name: ex.exercise_name,
-          video_url: ex.video_url || null,
-          series: typeof ex.series === 'number' ? ex.series : (parseInt(ex.series as string) || 0),
-          reps: ex.reps || '-',
-          carga: ex.carga || '-',
-          pause: ex.pause || '-',
-          notes: ex.notes || null,
+          ...toExerciseRow(ex),
           display_order: displayOrder,
-          write_weight: ex.write_weight ?? false,
-          cardio_duration_min: ex.cardio_duration_min !== undefined && ex.cardio_duration_min !== '' ? Number(ex.cardio_duration_min) : null,
-          circuit_group: ex.circuit_group || null,
         });
       }
 
@@ -602,19 +572,8 @@ export function useTrainingPlans() {
           const newDayId = dayIdMap.get(ex.originalDayId);
           return {
             day_id: newDayId,
-            stage_id: ex.stage_id,
-            stage_name: ex.stage_name || '-',
-            exercise_name: ex.exercise_name,
-            video_url: ex.video_url,
-            series: ex.series,
-            reps: ex.reps || '-',
-            carga: ex.carga || '-',
-            pause: ex.pause || '-',
-            notes: ex.notes,
+            ...toExerciseRow(ex),
             display_order: ex.display_order,
-            write_weight: ex.write_weight ?? false,
-            cardio_duration_min: ex.cardio_duration_min ?? null,
-            circuit_group: ex.circuit_group ?? null,
           };
         });
 
@@ -874,6 +833,7 @@ interface TrainingPlanExercise {
   write_weight?: boolean;
   cardio_duration_min?: number | null;
   circuit_group?: string | null;
+  timing?: DraftTiming | null;
 }
 
 interface TrainingPlanDetailDay extends TrainingPlanDay {

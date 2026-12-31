@@ -1020,7 +1020,10 @@ export default async function handler(req, res) {
     "- training_plan_days: id, plan_id, day_number, day_name, display_order, created_at.\n" +
     "- training_plan_exercises: id, day_id, stage_id, stage_name, exercise_name, video_url, series, " +
     "reps, pause, notes, display_order, write_weight, carga, cardio_duration_min, " +
-    "circuit_group, created_at.\n" +
+    "circuit_group, timing, created_at. timing es null si se hace por repeticiones; si no, es un JSON con " +
+    "los tiempos en segundos: segments es la lista de tramos, cada uno con work (trabajo), rest (pausa) y " +
+    "reps (cuántas veces se repite), y restKind dice si la pausa es 'pausa' o 'suave'. En ese caso reps ya " +
+    "trae el resumen en texto (ej. 40\" x 20\"), que NO son repeticiones ni kilos.\n" +
     "- training_plan_assignments: id, plan_id, student_id, coach_id, assigned_at, start_date, end_date, " +
     "status ('active'|'completed'|'paused'|'cancelled'), current_day_number, completed_days, " +
     "created_at, updated_at. status pasa a 'completed' automáticamente cuando end_date ya pasó (cron " +

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useId } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { isTimeSummary, type SetDetail } from "@/features/training/utils/weightLog";
 import type { WorkoutCompletion } from "@/hooks/useWorkoutCompletions";
 import { Loader2, Trash2, X, Clock, Flame, Smile } from "lucide-react";
 import { useModalFocusTrap } from "@/components/ui/Modal";
@@ -24,7 +25,7 @@ interface ExerciseLogRow {
   exercise_name: string;
   plan_day_name: string | null;
   series: number;
-  sets_detail: { set_number: number; actual_reps: string | null; kg: number | null }[];
+  sets_detail: SetDetail[];
 }
 
 const MOOD_LABELS: Record<string, string> = {
@@ -220,13 +221,13 @@ export default function WorkoutDayDetail({
                           </p>
                           <div className="flex flex-wrap gap-1.5">
                             {log.sets_detail
-                              .filter((s) => s.kg != null && s.actual_reps)
+                              .filter((s) => s.kg != null && (s.actual_reps || isTimeSummary(s.target_reps)))
                               .map((s, si) => (
                                 <span
                                   key={si}
                                   className="text-xs px-2 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
                                 >
-                                  {s.kg}kg × {s.actual_reps}
+                                  {s.kg}kg × {s.actual_reps ?? s.target_reps}
                                 </span>
                               ))}
                           </div>
