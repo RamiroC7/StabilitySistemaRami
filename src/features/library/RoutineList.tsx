@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -18,6 +18,7 @@ import { useTrainingPlans } from "../../hooks/useTrainingPlans";
 import { useExportPlanPDF } from "../../hooks/useExportPlanPDF";
 import { usePlanFolders, type PlanFolder } from "../../hooks/usePlanFolders";
 import type { TrainingPlanSummary } from "../../hooks/useTrainingPlans";
+import { getFolderStats, subfolderLabel } from "../../lib/planFolderStats";
 
 import PlanPreview from "./PlanPreview";
 import PlanPDFTemplate from "./components/PlanPDFTemplate";
@@ -29,6 +30,7 @@ import ConfirmActionModal from "../../components/ConfirmActionModal";
 
 function FolderCard({
   folder,
+  subfolderCount,
   planCount,
   isOpen,
   isDragOver,
@@ -37,6 +39,7 @@ function FolderCard({
   onDelete,
 }: {
   folder: PlanFolder;
+  subfolderCount: number;
   planCount: number;
   isOpen: boolean;
   isDragOver: boolean;
@@ -73,6 +76,11 @@ function FolderCard({
         <p className="font-semibold text-sm text-slate-900 dark:text-white truncate">
           {folder.name}
         </p>
+        {subfolderCount > 0 && (
+          <p className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">
+            {subfolderLabel(subfolderCount)}
+          </p>
+        )}
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {planCount} {planCount === 1 ? "plan" : "planes"}
         </p>
@@ -535,8 +543,13 @@ export default function RoutineList({ searchQuery }: { searchQuery: string }) {
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   );
 
-  const filteredPlans = plans.filter((p) =>
-    p.title.toLowerCase().includes(searchQuery.toLowerCase()),
+  const filteredPlans = useMemo(
+    () => plans.filter((p) => p.title.toLowerCase().includes(searchQuery.toLowerCase())),
+    [plans, searchQuery],
+  );
+  const folderStats = useMemo(
+    () => getFolderStats(folders, filteredPlans),
+    [folders, filteredPlans],
   );
 
   const rootPlans = filteredPlans.filter((p) => !p.folder_id);
@@ -778,7 +791,8 @@ export default function RoutineList({ searchQuery }: { searchQuery: string }) {
               <FolderCard
                 key={folder.id}
                 folder={folder}
-                planCount={filteredPlans.filter((p) => p.folder_id === folder.id).length}
+                subfolderCount={folderStats.get(folder.id)?.subfolderCount ?? 0}
+                planCount={folderStats.get(folder.id)?.planCount ?? 0}
                 isOpen={false}
                 isDragOver={dragOverFolderId === folder.id}
                 onClick={() => setFolderPath([...folderPath, folder])}
