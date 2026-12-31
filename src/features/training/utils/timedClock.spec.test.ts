@@ -109,8 +109,8 @@ describe("peso", () => {
     expect(buildSetsDetail(exercise({ timing }), () => undefined)).toBeNull();
   });
 
-  it("8.1: en los demás sigue haciendo falta peso y repeticiones", () => {
-    expect(buildSetsDetail(exercise({}), () => ({ kg: "16", reps: "" }))).toBeNull();
+  it("8.1: en los demás se guardan el peso y las repeticiones", () => {
+    expect(buildSetsDetail(exercise({}), () => ({ kg: "", reps: "8" }))).toBeNull();
     expect(buildSetsDetail(exercise({}), () => ({ kg: "16", reps: "8" }))?.[0]).toMatchObject({ actual_reps: "8", kg: 16 });
   });
 

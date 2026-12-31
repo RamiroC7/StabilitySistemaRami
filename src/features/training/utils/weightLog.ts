@@ -10,9 +10,20 @@ export interface SetDetail {
 }
 
 /**
- * Pesos de un ejercicio para guardar, o null si no hay ninguno. Un ejercicio por
- * tiempo no tiene repeticiones: va `null`, para que los cálculos de fuerza
- * máxima no lean los segundos como repeticiones.
+ * Repeticiones planeadas, si son una cantidad clara: "10", "12 lado", o el menor
+ * de un rango ("10-12"). null para "Max", "RIR 2", tiempos o series combinadas.
+ */
+function plannedReps(target: string): string | null {
+  const match = /^(\d+)(?:\s*[-/]\s*(\d+))?\s*(?:lado)?$/i.exec(target.trim());
+  if (!match) return null;
+  const reps = Math.min(Number(match[1]), Number(match[2] ?? match[1]));
+  return reps > 0 ? String(reps) : null;
+}
+
+/**
+ * Pesos de un ejercicio para guardar, o null si no hay ninguno. Si faltan las
+ * repeticiones se toman las planeadas. Un ejercicio por tiempo no tiene: va
+ * `null`, para que los cálculos de fuerza no lean los segundos como repeticiones.
  */
 export function buildSetsDetail(
   exercise: Exercise,
@@ -21,15 +32,16 @@ export function buildSetsDetail(
   const isTimed = !!exercise.timing;
   const sets = exercise.sets.map((set, i): SetDetail => {
     const entry = entryOf(i);
+    const kg = entry?.kg ? parseFloat(entry.kg.replace(",", ".")) : null;
+    const estimatedReps = kg !== null && kg > 0 ? plannedReps(set.targetReps) : null;
     return {
       set_number: set.setNumber,
       target_reps: set.targetReps,
-      actual_reps: isTimed ? null : entry?.reps || null,
-      kg: entry?.kg ? parseFloat(entry.kg.replace(",", ".")) : null,
+      actual_reps: isTimed ? null : entry?.reps || estimatedReps,
+      kg,
     };
   });
-  const hasRealData = sets.some((set) => set.kg != null && set.kg > 0 && (isTimed || !!set.actual_reps));
-  return hasRealData ? sets : null;
+  return sets.some((set) => set.kg !== null && set.kg > 0) ? sets : null;
 }
 
 /** Si es un resumen de tiempos (`40" x 20"`) y no una cantidad de repeticiones. */

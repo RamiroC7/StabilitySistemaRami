@@ -44,6 +44,28 @@ it("2.3 y 2.4: cuenta lo hecho y lo que falta", () => {
   expect(pendingSetsCount([ex("x", 3), ex("y", 2)], log("x-0", "x-2"))).toBe(3);
 });
 
+describe("repeticiones sin anotar", () => {
+  const repsSaved = (targetReps: string, kg = "20", reps = "") => {
+    const exercise = { ...ex("x", 1), sets: [{ setNumber: 1, targetReps }] };
+    return buildSetsDetail(exercise, () => ({ kg, reps }))?.[0];
+  };
+  it.each([["10", "10"], ["12 ", "12"], ["10-12", "10"], ["10/8", "8"], ["12 lado", "12"], ["10Lado", "10"]])(
+    "4.4: planeadas %s, guarda %s",
+    (planned, saved) => expect(repsSaved(planned)).toMatchObject({ kg: 20, actual_reps: saved }),
+  );
+  it.each(["Max", "RIR 2", '15"', "1'", "30s", '10+10"', "3x10 / 2x12", ""])("4.5: con %s guarda solo los kilos", (planned) =>
+    expect(repsSaved(planned)).toMatchObject({ kg: 20, actual_reps: null }),
+  );
+  it("lo anotado vale más que lo planeado, y sin kilos no se guarda nada", () => {
+    expect(repsSaved("10", "20", "7")?.actual_reps).toBe("7");
+    expect(repsSaved("10", "")).toBeUndefined();
+  });
+  it("no completa las series sin kilos", () => {
+    const sets = buildSetsDetail(ex("x", 2), (i) => (i === 0 ? { kg: "20", reps: "" } : undefined));
+    expect(sets?.map((set) => set.actual_reps)).toEqual(["10", null]);
+  });
+});
+
 it("4.2: 12,5 kg con coma es 12.5", () => {
   expect(buildSetsDetail(ex("x", 1), () => ({ kg: "12,5", reps: "8" }))?.[0].kg).toBe(12.5);
 });

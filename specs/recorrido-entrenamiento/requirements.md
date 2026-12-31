@@ -8,8 +8,8 @@ marcó 1.442 veces la primera serie y 370 la última, porque la última no tení
 Hay 84 ejercicios de cardio con varias
 series sin pausa, que se trababan después de la primera.
 
-Sin resolver: 283 series tienen kilos y ninguna repetición, y esos kilos no pasan al
-progreso. Es a propósito (los cálculos de fuerza usan las repeticiones): lo decide el equipo.
+Hay 283 series con kilos y ninguna repetición, que podían no llegar al progreso. El
+equipo decidió completarlas con las planeadas: mejor una estimación que nada.
 
 ## 1. Marcar series
 - 1.1 WHEN el alumno marca la última serie de un ejercicio suelto THE SYSTEM SHALL pasar al siguiente.
@@ -37,3 +37,5 @@ progreso. Es a propósito (los cálculos de fuerza usan las repeticiones): lo de
 - 4.1 Los pesos cargados en la lista y en el ejercicio SHALL ser los mismos, y el guardado rápido SHALL incluirlos.
 - 4.2 Los kilos con coma (12,5) SHALL guardarse enteros.
 - 4.3 WHEN no hay conexión el guardado rápido SHALL encolar también los pesos.
+- 4.4 WHEN anota los kilos y no las repeticiones THE SYSTEM SHALL guardar los kilos con las repeticiones planeadas. De un rango toma el menor, para no inflar la fuerza.
+- 4.5 IF lo planeado no es una cantidad clara ("Max", "RIR 2", `15"`) THEN THE SYSTEM SHALL guardar los kilos sin repeticiones.
