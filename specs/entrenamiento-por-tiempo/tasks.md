@@ -121,7 +121,7 @@ Además, una prueba de rendimiento: el reloj no escribe en `localStorage` en cad
   suyo.
 - [x] **5.2** Revisión visual en celular y escritorio, claro y oscuro; `simplify`; todos
   los chequeos de `rendimiento-stability`.
-- [ ] **5.3** Con confirmación del usuario: aplicar la migración, revisar accesos por rol
+- [x] **5.3** Con confirmación del usuario: aplicar la migración, revisar accesos por rol
   y advisors. Va antes de publicar la app.
 - [ ] **5.4** Prueba en un iPhone y un Android reales: sonido, vibración y pantalla
   prendida. *(5.8, 5.10)*
