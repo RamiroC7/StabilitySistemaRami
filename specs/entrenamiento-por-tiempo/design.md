@@ -1,6 +1,6 @@
 # Design: Ejercicios y circuitos por tiempo
 
-**Status:** Draft (pendiente de aprobación)
+**Status:** Approved (2026-12-31)
 **Last updated:** 2026-12-31
 **Requirements:** [requirements.md](./requirements.md)
 
