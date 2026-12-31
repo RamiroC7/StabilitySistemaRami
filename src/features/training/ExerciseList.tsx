@@ -6,6 +6,7 @@ import { Pencil, X, CheckCircle2, ArrowLeft, Dumbbell, Save, PlayCircle, BellOff
 import { QuickSaveModal } from "@/features/training/QuickSaveModal";
 import CoachContactButton from "@/features/training/CoachContactButton";
 import type { Exercise } from "@/features/training/types";
+import { formatTarget } from "@/features/training/utils/circuitUtils";
 import { cn } from "@/lib/utils";
 
 const DND_TIP_KEY = "stability_dnd_tip_shown";
@@ -271,8 +272,7 @@ export default function ExerciseList() {
                       ) : (
                         <>
                           {exercise.sets?.length ?? 0} series
-                          {exercise.sets?.[0]?.targetReps &&
-                            ` × ${exercise.sets[0].targetReps} repeticiones`}
+                          {formatTarget(exercise) && ` × ${formatTarget(exercise)}`}
                           {exercise.sets?.[0]?.targetWeight
                             ? ` @ ${exercise.sets[0].targetWeight}kg`
                             : ""}
@@ -354,14 +354,8 @@ export default function ExerciseList() {
                               {exercise.name}
                             </p>
                             <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                              {isCardio ? (
-                                `${exercise.cardioDurationMin} min`
-                              ) : (
-                                <>
-                                  {exercise.sets?.[0]?.targetReps && `${exercise.sets[0].targetReps} repeticiones`}
-                                  {exercise.sets?.[0]?.targetWeight ? ` @ ${exercise.sets[0].targetWeight}kg` : ""}
-                                </>
-                              )}
+                              {formatTarget(exercise)}
+                              {!isCardio && exercise.sets?.[0]?.targetWeight ? ` @ ${exercise.sets[0].targetWeight}kg` : ""}
                             </p>
                           </div>
                         </div>
@@ -428,29 +422,33 @@ export default function ExerciseList() {
                         Serie {i + 1}
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        Objetivo: {set.targetReps} repeticiones ×{" "}
-                        {set.targetWeight || "—"} kg
+                        Objetivo:{" "}
+                        {weightModalEx.timing
+                          ? formatTarget(weightModalEx)
+                          : `${set.targetReps} repeticiones × ${set.targetWeight || "—"} kg`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <label className="text-[10px] text-slate-500 dark:text-slate-400 mb-1 block">
-                          Repeticiones realizadas
-                        </label>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          placeholder={set.targetReps || "Repeticiones"}
-                          value={entry.reps}
-                          onChange={(e) =>
-                            setQuickWeights((prev) => ({
-                              ...prev,
-                              [key]: { ...entry, reps: e.target.value },
-                            }))
-                          }
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50"
-                        />
-                      </div>
+                      {!weightModalEx.timing && (
+                        <div className="flex-1">
+                          <label className="text-[10px] text-slate-500 dark:text-slate-400 mb-1 block">
+                            Repeticiones realizadas
+                          </label>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            placeholder={set.targetReps || "Repeticiones"}
+                            value={entry.reps}
+                            onChange={(e) =>
+                              setQuickWeights((prev) => ({
+                                ...prev,
+                                [key]: { ...entry, reps: e.target.value },
+                              }))
+                            }
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50"
+                          />
+                        </div>
+                      )}
                       <div className="flex-1">
                         <label className="text-[10px] text-slate-500 dark:text-slate-400 mb-1 block">
                           Peso usado (kg)

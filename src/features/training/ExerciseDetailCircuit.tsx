@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import RestTimer from "@/features/training/components/RestTimer";
-import { buildSeriesKey, formatCarga } from "@/features/training/utils/circuitUtils";
+import { buildSeriesKey, formatCarga, formatTarget, isTimedExercise } from "@/features/training/utils/circuitUtils";
+import CircuitTimedExercise from "@/features/training/CircuitTimedExercise";
 import CoachContactButton from "@/features/training/CoachContactButton";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -145,6 +146,7 @@ export default function ExerciseDetailCircuit({
               const log = seriesLog[key];
               const isDone = log?.done ?? false;
               const setObj = cEx.sets[activeRoundIndex];
+              const isTimed = isTimedExercise(cEx);
 
               return (
                 <Fragment key={cEx.id}>
@@ -233,7 +235,7 @@ export default function ExerciseDetailCircuit({
                         <p>
                           Objetivo:{" "}
                           <span className="font-semibold">
-                            {setObj.targetReps} repeticiones
+                            {formatTarget(cEx)}
                           </span>
                           {setObj.targetWeight ? ` @ ${setObj.targetWeight}kg` : ""}
                         </p>
@@ -252,9 +254,20 @@ export default function ExerciseDetailCircuit({
                           <div className="flex items-center gap-2.5 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 rounded-xl mb-2">
                             <Info size={14} className="text-blue-600 dark:text-blue-400" />
                             <p className="text-[10px] font-medium text-blue-700 dark:text-blue-300">
-                              Registrá el peso y las reps reales a continuación:
+                              {isTimed
+                                ? "Registrá el peso a continuación:"
+                                : "Registrá el peso y las reps reales a continuación:"}
                             </p>
                           </div>
+                        )}
+
+                        {isTimed && (
+                          <CircuitTimedExercise
+                            exercise={cEx}
+                            round={activeRoundIndex}
+                            totalRounds={totalRounds}
+                            onFinish={onCompleteSet}
+                          />
                         )}
 
                         <div className="flex items-center gap-2 max-w-xs">
@@ -275,21 +288,23 @@ export default function ExerciseDetailCircuit({
                                   className="w-full text-center text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                                 />
                               </div>
-                              <div className="flex-1">
-                                <label className="text-[9px] text-slate-500 dark:text-slate-400 mb-1 block">
-                                  Repeticiones
-                                </label>
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  placeholder={setObj?.targetReps}
-                                  value={log?.reps ?? ""}
-                                  onChange={(e) =>
-                                    updateSeriesLog(key, "reps", e.target.value)
-                                  }
-                                  className="w-full text-center text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                                />
-                              </div>
+                              {!isTimed && (
+                                <div className="flex-1">
+                                  <label className="text-[9px] text-slate-500 dark:text-slate-400 mb-1 block">
+                                    Repeticiones
+                                  </label>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    placeholder={setObj?.targetReps}
+                                    value={log?.reps ?? ""}
+                                    onChange={(e) =>
+                                      updateSeriesLog(key, "reps", e.target.value)
+                                    }
+                                    className="w-full text-center text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                  />
+                                </div>
+                              )}
                             </>
                           ) : (
                             <div className="text-sm font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800/50 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -299,29 +314,35 @@ export default function ExerciseDetailCircuit({
                                   {formatCarga(cEx.carga)}
                                 </span>
                               </span>
-                              <span className="text-slate-300 dark:text-slate-700">•</span>
-                              <span>
-                                Repeticiones:{" "}
-                                <span className="font-bold text-slate-800 dark:text-white">
-                                  {setObj?.targetReps}
-                                </span>
-                              </span>
+                              {!isTimed && (
+                                <>
+                                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                                  <span>
+                                    Repeticiones:{" "}
+                                    <span className="font-bold text-slate-800 dark:text-white">
+                                      {setObj?.targetReps}
+                                    </span>
+                                  </span>
+                                </>
+                              )}
                             </div>
                           )}
                         </div>
 
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onCompleteSet();
-                          }}
-                          className="mt-2 w-full max-w-xs flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-bold text-xs py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98]"
-                        >
-                          <CheckCircle2 size={14} />
-                          {cEx.restSeconds > 0
-                            ? `Marcar Serie y Descansar (${cEx.restSeconds}s)`
-                            : "Marcar Serie"}
-                        </button>
+                        {!isTimed && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onCompleteSet();
+                            }}
+                            className="mt-2 w-full max-w-xs flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white font-bold text-xs py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98]"
+                          >
+                            <CheckCircle2 size={14} />
+                            {cEx.restSeconds > 0
+                              ? `Marcar Serie y Descansar (${cEx.restSeconds}s)`
+                              : "Marcar Serie"}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

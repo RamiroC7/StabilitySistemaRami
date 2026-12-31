@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import ExerciseAutocomplete from "../../components/ExerciseAutocomplete";
@@ -5,6 +6,10 @@ import type { PlanExercise } from "../../lib/types";
 import { CIRCUIT_LETTERS } from "./circuitBlocks";
 import type { LibraryExercise } from "@/features/training/store/trainingStore";
 import type { SelectableField } from "./cellSelection";
+import { parseTiming, timingSummary } from "@/lib/exerciseTiming";
+import { overrideTiming, revertTiming, setExerciseTimed } from "./planTiming";
+import ExerciseTimingPanel from "./ExerciseTimingPanel";
+import TimeField from "./TimeField";
 
 interface SortableExerciseRowProps {
     exercise: PlanExercise;
@@ -13,6 +18,7 @@ interface SortableExerciseRowProps {
     stages: { id: string; name: string }[];
     handleStageChange: (exerciseId: string, stageId: string) => void;
     handleUpdateExercise: (exerciseId: string, field: keyof PlanExercise, value: string | number | boolean) => void;
+    updateExercises: (updater: (prev: PlanExercise[]) => PlanExercise[]) => void;
     handleExerciseSelect: (exerciseId: string, selectedExercise: LibraryExercise) => void;
     handleDeleteExercise: (exerciseId: string) => void;
     circuitPosition?: 'first' | 'middle' | 'last' | 'none';
@@ -34,6 +40,7 @@ export default function SortableExerciseRow({
     stages,
     handleStageChange,
     handleUpdateExercise,
+    updateExercises,
     handleExerciseSelect,
     handleDeleteExercise,
     circuitPosition = 'none',
@@ -71,6 +78,28 @@ export default function SortableExerciseRow({
 
     // Detectar si la etapa es CARDIO
     const isCardio = exercise.stage_name?.toLowerCase() === "cardio";
+
+    const timing = exercise.timing;
+    const isInTimedCircuit = timing?.scope === "circuit";
+    const hasOwnTiming = timing?.scope === "exercise";
+    const [isTimingOpen, setIsTimingOpen] = useState(false);
+    const validTiming = hasOwnTiming ? parseTiming(timing) : null;
+    const timingText = validTiming ? timingSummary(validTiming) : "Completar";
+
+    const timingButton = (
+        <button
+            type="button"
+            onClick={() => {
+                updateExercises((prev) => setExerciseTimed(prev, exercise.id, true));
+                setIsTimingOpen(true);
+            }}
+            aria-label="Cargar por tiempo"
+            title="Cargar por tiempo: trabajo y pausa"
+            className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center w-6 h-8 text-gray-400 hover:text-primary transition-colors"
+        >
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">timer</span>
+        </button>
+    );
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) return;
@@ -268,6 +297,9 @@ export default function SortableExerciseRow({
                             className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-[#f5f7f8] dark:bg-gray-800 rounded border-none focus:ring-1 focus:ring-primary p-0 ${selectedCellClass("series")}`}
                             type="text"
                             inputMode="numeric"
+                            aria-label="Series"
+                            disabled={timing?.segmentsAre === "series"}
+                            title={timing?.segmentsAre === "series" ? "Una serie por tramo" : undefined}
                             value={exercise.series !== undefined && exercise.series !== null ? exercise.series : ""}
                             {...cellDataAttrs("series")}
                             onMouseDown={(e) => onCellMouseDown?.("series", e)}
@@ -282,13 +314,54 @@ export default function SortableExerciseRow({
 
                 {/* Columna: Reps / Duración en min (CARDIO) */}
                 <div className="px-2 h-12 flex items-center justify-center border-l border-gray-100 dark:border-gray-800">
-                    {isCardio ? (
+                    {isInTimedCircuit && (
+                        <div className="relative w-full">
+                            <TimeField
+                                label="Trabajo"
+                                required
+                                value={timing.segments[0].work}
+                                onChange={(work) => updateExercises((prev) => overrideTiming(prev, exercise.id, { work }))}
+                                title="Tiempo de trabajo de este ejercicio"
+                                className={`navigable-cell w-full ${timing.custom ? "ring-2 ring-amber-400" : ""}`}
+                            />
+                            {timing.custom && (
+                                <button
+                                    type="button"
+                                    onClick={() => updateExercises((prev) => revertTiming(prev, exercise.id))}
+                                    aria-label="Usar los tiempos del circuito"
+                                    title="Tiempos propios. Tocá para usar los del circuito"
+                                    className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center shadow-sm hover:bg-amber-500"
+                                >
+                                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">undo</span>
+                                </button>
+                            )}
+                        </div>
+                    )}
+                    {hasOwnTiming && (
+                        <button
+                            type="button"
+                            onClick={() => setIsTimingOpen((open) => !open)}
+                            aria-expanded={isTimingOpen}
+                            aria-label={`Tiempos: ${timingText}`}
+                            title={timingText}
+                            {...cellDataAttrs("reps")}
+                            className={`navigable-cell w-full h-8 px-1 rounded border text-[11px] font-semibold truncate ${
+                                validTiming
+                                    ? "border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-900/30 text-primary dark:text-blue-300"
+                                    : "border-red-400 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300"
+                            }`}
+                        >
+                            {timingText}
+                        </button>
+                    )}
+                    {!timing && isCardio && (
                         <div className="relative w-full flex items-center">
                             <input
                                 className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-orange-50 dark:bg-orange-900/20 rounded border border-orange-200 dark:border-orange-800 focus:ring-1 focus:ring-orange-400 p-0 pr-6 text-orange-700 dark:text-orange-300 ${selectedCellClass("reps")}`}
                                 type="text"
                                 inputMode="numeric"
                                 placeholder="min"
+                                aria-label="Minutos"
                                 title="Duración en minutos"
                                 value={exercise.cardio_duration_min !== undefined && exercise.cardio_duration_min !== null ? exercise.cardio_duration_min : ""}
                                 {...cellDataAttrs("reps")}
@@ -299,18 +372,23 @@ export default function SortableExerciseRow({
                                     handleUpdateExercise(exercise.id, "cardio_duration_min", val === "" ? "" : parseInt(val) || 0);
                                 }}
                             />
-                            <span className="absolute right-1 top-1/2 -translate-y-1/2 material-symbols-outlined text-orange-400 text-[13px] pointer-events-none">timer</span>
+                            {timingButton}
                         </div>
-                    ) : (
+                    )}
+                    {!timing && !isCardio && (
+                        <div className="relative w-full">
                         <input
-                            className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-[#f5f7f8] dark:bg-gray-800 rounded border-none focus:ring-1 focus:ring-primary p-0 ${selectedCellClass("reps")}`}
+                            className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-[#f5f7f8] dark:bg-gray-800 rounded border-none focus:ring-1 focus:ring-primary p-0 pr-4 ${selectedCellClass("reps")}`}
                             type="text"
+                            aria-label="Repeticiones"
                             value={exercise.reps}
                             {...cellDataAttrs("reps")}
                             onMouseDown={(e) => onCellMouseDown?.("reps", e)}
                             onDoubleClick={onCellDoubleClick}
                             onChange={(e) => handleUpdateExercise(exercise.id, "reps", e.target.value)}
                         />
+                        {timingButton}
+                        </div>
                     )}
                 </div>
 
@@ -324,6 +402,7 @@ export default function SortableExerciseRow({
                         <input
                             className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-[#f5f7f8] dark:bg-gray-800 rounded border-none focus:ring-1 focus:ring-primary p-0 ${selectedCellClass("carga")}`}
                             type="text"
+                            aria-label="Carga"
                             value={exercise.carga}
                             {...cellDataAttrs("carga")}
                             onMouseDown={(e) => onCellMouseDown?.("carga", e)}
@@ -346,24 +425,36 @@ export default function SortableExerciseRow({
                         </>
                     )}
                     <div className="relative z-10 w-full flex items-center justify-center">
-                        <input
-                            className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-[#f5f7f8] dark:bg-gray-800 rounded border-none focus:ring-1 focus:ring-primary p-0 ${selectedCellClass("pause")} ${
-                                circuitPosition === 'last' ? "opacity-60 bg-gray-100 dark:bg-gray-900/50 cursor-not-allowed select-none" : ""
-                            }`}
-                            type="text"
-                            value={exercise.pause}
-                            {...cellDataAttrs("pause")}
-                            onMouseDown={(e) => onCellMouseDown?.("pause", e)}
-                            onDoubleClick={onCellDoubleClick}
-                            onChange={(e) => handleUpdateExercise(exercise.id, "pause", e.target.value)}
-                            disabled={circuitPosition === 'last'}
-                            placeholder={circuitPosition === 'last' ? "Arriba" : ""}
-                            title={circuitPosition === 'last' ? "Pausa de fin de ronda (configurada en el encabezado del circuito)" : ""}
-                        />
-                        {circuitPosition === 'last' && (
-                            <span className="absolute right-1 text-blue-500 dark:text-blue-400 material-symbols-outlined text-[16px] pointer-events-none" title="Pausa de fin de ronda (configurada arriba)">
-                                lock
-                            </span>
+                        {isInTimedCircuit ? (
+                            <TimeField
+                                label="Pausa"
+                                value={timing.segments[0].rest}
+                                onChange={(rest) => updateExercises((prev) => overrideTiming(prev, exercise.id, { rest }))}
+                                title="Pausa después de este ejercicio"
+                                className={`navigable-cell w-full ${timing.custom ? "ring-2 ring-amber-400" : ""}`}
+                            />
+                        ) : (
+                            <>
+                                <input
+                                    className={`navigable-cell w-full h-8 text-center text-sm font-medium bg-[#f5f7f8] dark:bg-gray-800 rounded border-none focus:ring-1 focus:ring-primary p-0 ${selectedCellClass("pause")} ${
+                                        circuitPosition === 'last' ? "opacity-60 bg-gray-100 dark:bg-gray-900/50 cursor-not-allowed select-none" : ""
+                                    }`}
+                                    type="text"
+                                    value={exercise.pause}
+                                    {...cellDataAttrs("pause")}
+                                    onMouseDown={(e) => onCellMouseDown?.("pause", e)}
+                                    onDoubleClick={onCellDoubleClick}
+                                    onChange={(e) => handleUpdateExercise(exercise.id, "pause", e.target.value)}
+                                    disabled={circuitPosition === 'last'}
+                                    placeholder={circuitPosition === 'last' ? "Arriba" : ""}
+                                    title={circuitPosition === 'last' ? "Pausa de fin de ronda (configurada en el encabezado del circuito)" : ""}
+                                />
+                                {circuitPosition === 'last' && (
+                                    <span className="absolute right-1 text-blue-500 dark:text-blue-400 material-symbols-outlined text-[16px] pointer-events-none" title="Pausa de fin de ronda (configurada arriba)">
+                                        lock
+                                    </span>
+                                )}
+                            </>
                         )}
                     </div>
                 </div>
@@ -417,6 +508,9 @@ export default function SortableExerciseRow({
                     </button>
                 </div>
             </div>
+            {hasOwnTiming && isTimingOpen && (
+                <ExerciseTimingPanel exerciseId={exercise.id} timing={timing} updateExercises={updateExercises} />
+            )}
         </div>
     );
 }

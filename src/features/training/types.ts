@@ -1,3 +1,5 @@
+import type { ExerciseTiming } from "@/lib/exerciseTiming";
+
 // ─── Training domain types ────────────────────────────────────────────────
 
 // Acepta cualquier nombre de etapa que venga de la base de datos (Compuesto, Aislamiento, Activación, etc.)
@@ -21,6 +23,8 @@ export interface Exercise {
   carga?: string;
   cardioDurationMin?: number; // minutos de cardio (solo cuando stage es CARDIO)
   circuit_group?: string | null;
+  /** Tiempos, si se hace por tiempo. */
+  timing?: ExerciseTiming | null;
 }
 
 export interface WorkoutDay {

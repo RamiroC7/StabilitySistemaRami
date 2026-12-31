@@ -6,6 +6,8 @@ import {
   useWorkoutCompletions,
   type ExerciseLogInput,
 } from "@/hooks/useWorkoutCompletions";
+import { buildSeriesKey } from "@/features/training/utils/circuitUtils";
+import { buildSetsDetail } from "@/features/training/utils/weightLog";
 import { cn } from "@/lib/utils";
 import { Loader2, Save, Timer } from "lucide-react";
 
@@ -126,26 +128,8 @@ export default function WorkoutComplete() {
 
       const exerciseLogs: ExerciseLogInput[] = exercisesToLog
         .map((ex) => {
-          const setsDetail = ex.sets.map((set, setIndex) => {
-            const key = `${ex.id}-${setIndex}`;
-            const log = seriesLog[key];
-            return {
-              set_number: set.setNumber,
-              target_reps: set.targetReps,
-              actual_reps: log?.reps || null,
-              kg: log?.kg ? parseFloat(log.kg) : null,
-            };
-          });
-
-          // Solo guardar si al menos una serie tiene datos reales
-          const hasRealData = setsDetail.some(
-            (s) =>
-              s.kg != null &&
-              s.kg > 0 &&
-              s.actual_reps != null &&
-              s.actual_reps !== "",
-          );
-          if (!hasRealData) return null;
+          const setsDetail = buildSetsDetail(ex, (i) => seriesLog[buildSeriesKey(ex.id, i)]);
+          if (!setsDetail) return null;
 
           return {
             exerciseId: String(ex.id),

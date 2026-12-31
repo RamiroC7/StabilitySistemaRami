@@ -1,6 +1,6 @@
 # Tasks: Ejercicios y circuitos por tiempo
 
-**Status:** Draft (pendiente de aprobación)
+**Status:** In progress
 **Last updated:** 2026-12-31
 **Design:** [design.md](./design.md)
 
@@ -77,49 +77,49 @@ Además, una prueba de rendimiento: el reloj no escribe en `localStorage` en cad
 
 ### 1. Base común
 
-- [ ] **1.1** Interfaces vacías de `exerciseTiming.ts` y `timeline.ts`, para que las
+- [x] **1.1** Interfaces vacías de `exerciseTiming.ts` y `timeline.ts`, para que las
   pruebas compilen.
-- [ ] **1.2** Pruebas unitarias de tiempos, duración, respaldo y línea de tiempo, con los
+- [x] **1.2** Pruebas unitarias de tiempos, duración, respaldo y línea de tiempo, con los
   casos C1 a C8 y C10 del relevamiento. Deben fallar. *(1.4 a 1.6, 1.8, 2.2, 2.3, 3.2,
   4.1 a 4.3, 5.2, 5.3, 5.7, 6.5, 8.2, 8.3)*
-- [ ] **1.3** Implementar las dos piezas y el cambio en `formatCarga` hasta que pasen.
-- [ ] **1.4** Migración con rollback. Se versiona ahora; **se aplica en la base solo con
+- [x] **1.3** Implementar las dos piezas y el cambio en `formatCarga` hasta que pasen.
+- [x] **1.4** Migración con rollback. Se versiona ahora; **se aplica en la base solo con
   confirmación del usuario** (tarea 5.3).
 
 ### 2. Planificador
 
-- [ ] **2.1** Pruebas de sincronización del circuito, guardado, edición, duplicado, copias
+- [x] **2.1** Pruebas de sincronización del circuito, guardado, edición, duplicado, copias
   y deshacer. Deben fallar. *(1.2, 1.3, 1.9, 7.1)*
-- [ ] **2.2** Pruebas e2e de carga: C1 y C6, guardar y reabrir. Deben fallar. *(1.1 a 1.4,
+- [x] **2.2** Pruebas e2e de carga: C1 y C6, guardar y reabrir. Deben fallar. *(1.1 a 1.4,
   1.7 a 1.10, 2.1, 2.2, 3.1, 4.1, 4.4, 7.1)*
-- [ ] **2.3** `syncCircuitTiming`, `isEmptyRow`, bloqueo de celdas y mapeo en
+- [x] **2.3** `syncCircuitTiming`, `isEmptyRow`, bloqueo de celdas y mapeo en
   `useTrainingPlans` y `NewPlan`.
-- [ ] **2.4** `CircuitTimingFields` en el encabezado y tiempos por fila.
-- [ ] **2.5** `ExerciseTimingPanel` con tramos, y validación al guardar y asignar.
+- [x] **2.4** `CircuitTimingFields` en el encabezado y tiempos por fila.
+- [x] **2.5** `ExerciseTimingPanel` con tramos, y validación al guardar y asignar.
 
 ### 3. Alumno
 
-- [ ] **3.1** Pruebas unitarias del reloj con hora simulada: avance, avisos, pausa, salto,
+- [x] **3.1** Pruebas unitarias del reloj con hora simulada: avance, avisos, pausa, salto,
   vuelta a la app, pantalla prendida y peso. Deben fallar. *(5.8 a 5.11, 5.16)*
-- [ ] **3.2** Pruebas e2e del recorrido. Deben fallar, salvo 6.4 y 8.1. *(3.3, 5.1 a 5.6,
+- [x] **3.2** Pruebas e2e del recorrido. Deben fallar, salvo 6.4 y 8.1. *(3.3, 5.1 a 5.6,
   5.9, 5.11 a 5.16, 6.1 a 6.4, 8.1)*
-- [ ] **3.3** `useActiveDayExercises` y estado del reloj en el store.
-- [ ] **3.4** `useTimedPlayer` y `TimedPlayer`.
-- [ ] **3.5** `ExerciseDetailTimed` y navegación que salta el circuito completo.
-- [ ] **3.6** Reloj dentro de circuitos de fuerza, también para cardio corrido.
-- [ ] **3.7** Peso sin repeticiones, al guardar y en las pantallas de progreso.
+- [x] **3.3** `useActiveDayExercises` y estado del reloj en el store.
+- [x] **3.4** `useTimedPlayer` y `TimedPlayer`.
+- [x] **3.5** `ExerciseDetailTimed` y navegación que salta el circuito completo.
+- [x] **3.6** Reloj dentro de circuitos de fuerza, también para cardio corrido.
+- [x] **3.7** Peso sin repeticiones, al guardar y en las pantallas de progreso.
 
 ### 4. Resto del sistema
 
-- [ ] **4.1** Pruebas de la lista del alumno, la vista previa, el PDF, el asistente y el
+- [x] **4.1** Pruebas de la lista del alumno, la vista previa, el PDF, el asistente y el
   conector. Deben fallar las que no resuelva el texto de respaldo. *(7.2, 7.3)*
-- [ ] **4.2** Mostrar los tiempos en esas pantallas y describir la columna al asistente.
+- [x] **4.2** Mostrar los tiempos en esas pantallas y describir la columna al asistente.
 
 ### 5. Verificación y publicación
 
-- [ ] **5.1** Comprobar que los 47 criterios tienen su prueba y que cada prueba nombra el
+- [x] **5.1** Comprobar que los 47 criterios tienen su prueba y que cada prueba nombra el
   suyo.
-- [ ] **5.2** Revisión visual en celular y escritorio, claro y oscuro; `simplify`; todos
+- [x] **5.2** Revisión visual en celular y escritorio, claro y oscuro; `simplify`; todos
   los chequeos de `rendimiento-stability`.
 - [ ] **5.3** Con confirmación del usuario: aplicar la migración, revisar accesos por rol
   y advisors. Va antes de publicar la app.

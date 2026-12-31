@@ -38,7 +38,7 @@ graph LR
 | `src/features/training/TimedPlayer.tsx` (nuevo) | Dibuja el reloj y los botones |
 | `src/features/training/ExerciseDetailTimed.tsx` (nuevo) | Pantalla del alumno para un circuito o ejercicio por tiempo |
 | `src/features/plans/CircuitTimingFields.tsx` y `ExerciseTimingPanel.tsx` (nuevos) | Campos del profesor. Aparte para no agrandar `NewPlan.tsx` (1.443 líneas) |
-| `circuitBlocks.ts` | `syncCircuitTiming`, igual que hoy `syncCircuitSeries` |
+| `src/features/plans/planTiming.ts` (nuevo) | Cambios de tiempos sobre la lista de ejercicios, `syncCircuitTiming`, validación y texto de respaldo. Puro |
 
 ## Data models
 
@@ -112,9 +112,11 @@ El respaldo se genera solo desde `timing`; nunca se lee para armar el reloj.
 parseTiming(raw: unknown): ExerciseTiming | null
 parseSeconds(text: string): number | null       // 40 · 40" · 1' · 1'30" · 1:30
 formatSeconds(seconds: number): string          // 40" · 1' · 1'30"
-repsForMinutes(seg, minutes: number): number    // la más cercana, mínimo 1
+repsForSeconds(seg, seconds: number): number    // la más cercana, mínimo 1
 timingSummary(timing): string
-timingFallback(exercise): { reps: string; pause: string }
+
+// planTiming.ts
+withTimingFallback(exercises): PlanExercise[]   // lo que se guarda, con su texto
 
 // timeline.ts
 type PhaseKind = "prep" | "work" | "rest" | "seriesRest";
@@ -178,7 +180,8 @@ avisan qué ejercicio y día corregir y no guardan.
 
 ## Cómo corre el reloj
 
-El store guarda solo `{ block, elapsedMs, runningSince }`. La fase se calcula siempre
+El store guarda solo `{ block, from, elapsedMs, runningSince }` (`from` es la serie con
+la que se empezó, para retomar un circuito a medias) y si está silenciado. La fase se calcula siempre
 con la hora real, así que no se atrasa si el teléfono duerme la app.
 
 ```mermaid

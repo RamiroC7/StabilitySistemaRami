@@ -10,6 +10,7 @@ import {
   GENDER_LABELS,
   PLAN_STATUS_LABELS,
 } from "@/hooks/useStudentProfile";
+import { repsLabel } from "@/features/training/utils/weightLog";
 import type {
   StudentProfile as StudentProfileType,
   AssignedPlan,
@@ -844,7 +845,7 @@ function LogRow({
               key={s.set_number}
               className="text-[10px] bg-gray-100 dark:bg-gray-800 rounded px-1.5 py-0.5 text-gray-600 dark:text-gray-300 font-medium"
             >
-              S{s.set_number}: {s.actual_reps ?? s.target_reps} reps
+              S{s.set_number}: {repsLabel(s.actual_reps ?? s.target_reps, " reps")}
               {s.kg != null ? ` @ ${s.kg}kg` : ""}
             </span>
           ))}

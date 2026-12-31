@@ -6,6 +6,8 @@ import { useWorkoutCompletions } from "@/hooks/useWorkoutCompletions";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useTrainingStore } from "@/features/training/store/trainingStore";
 import { supabase } from "@/lib/supabase";
+import { buildSeriesKey } from "@/features/training/utils/circuitUtils";
+import { buildSetsDetail } from "@/features/training/utils/weightLog";
 import { cn } from "@/lib/utils";
 import { useModalFocusTrap } from "@/components/ui/Modal";
 import type { WorkoutDay, SeriesLog } from "@/features/training/types";
@@ -157,24 +159,10 @@ export function QuickSaveModal({
       if (exercisesToLog.length > 0 && professor?.id) {
         const logsToInsert = exercisesToLog
           .map((ex) => {
-            const setsDetail = ex.sets.map((set, i) => {
-              const key = `${ex.id}-${i}`;
-              const entry = quickWeights[key];
-              return {
-                set_number: set.setNumber,
-                target_reps: set.targetReps,
-                actual_reps: entry?.reps ? entry.reps : null,
-                kg: entry?.kg ? parseFloat(entry.kg) : null,
-              };
-            });
+            const setsDetail = buildSetsDetail(ex, (i) => quickWeights[buildSeriesKey(ex.id, i)]);
+          if (!setsDetail) return null;
 
-            // Solo guardar si al menos una serie tiene datos reales
-            const hasRealData = setsDetail.some(
-              (s) => s.kg != null && s.kg > 0 && s.actual_reps != null && s.actual_reps !== ""
-            );
-            if (!hasRealData) return null;
-
-            return {
+          return {
               student_id: professor.id,
               assignment_id: assignmentId,
               exercise_id: String(ex.id),

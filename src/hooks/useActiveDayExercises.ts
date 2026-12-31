@@ -8,25 +8,12 @@ import type {
   ExerciseSet,
 } from "@/features/training/types";
 import { equalizeCircuitSets } from "@/features/training/utils/circuitUtils";
+import { parsePauseToSeconds, parseTiming } from "@/lib/exerciseTiming";
 
 interface UseActiveDayExercisesReturn {
   workoutDay: WorkoutDay | null;
   loading: boolean;
   error: string | null;
-}
-
-/** Parse a pause string like "60s", "90s", "2min", "1.5min" into seconds. */
-function parsePauseToSeconds(pause: string | null | undefined): number {
-  if (!pause) return 0;
-  const lower = pause.toLowerCase().trim();
-  if (lower === "sin descanso" || lower === "0" || lower === "0s" || lower === "0min") return 0;
-  const minMatch = lower.match(/^(\d+(?:\.\d+)?)\s*min/);
-  if (minMatch) return Math.round(parseFloat(minMatch[1]) * 60);
-  const secMatch = lower.match(/^(\d+)\s*s/);
-  if (secMatch) return parseInt(secMatch[1], 10);
-  const plainNum = parseFloat(lower);
-  if (!isNaN(plainNum)) return plainNum > 10 ? plainNum : plainNum * 60;
-  return 0;
 }
 
 export function useActiveDayExercises(
@@ -66,7 +53,7 @@ export function useActiveDayExercises(
             supabase
               .from("training_plan_exercises")
               .select(
-                "id, exercise_name, series, reps, pause, stage_name, notes, video_url, display_order, write_weight, carga, cardio_duration_min, circuit_group",
+                "id, exercise_name, series, reps, pause, stage_name, notes, video_url, display_order, write_weight, carga, cardio_duration_min, circuit_group, timing",
               )
               .eq("day_id", id)
               .order("display_order", { ascending: true }),
@@ -96,6 +83,7 @@ export function useActiveDayExercises(
             carga?: string;
             cardio_duration_min?: number | null;
             circuit_group?: string | null;
+            timing?: unknown;
           }) => {
             const sets: ExerciseSet[] = Array.from(
               { length: Math.max(ex.series || 1, 1) },
@@ -127,6 +115,7 @@ export function useActiveDayExercises(
               carga: ex.carga ?? undefined,
               cardioDurationMin: ex.cardio_duration_min ?? undefined,
               circuit_group: ex.circuit_group ?? null,
+              timing: parseTiming(ex.timing),
             };
           },
         );

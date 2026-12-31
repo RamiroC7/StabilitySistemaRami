@@ -33,7 +33,8 @@ export function isMultiCellSelection(sel: CellSelectionState): boolean {
 /**
  * A que campo real de PlanExercise apunta una columna "abstracta" para esta
  * fila puntual — o null si esa celda esta bloqueada/no aplica (series de un
- * ejercicio dentro de un circuito, carga en un ejercicio de cardio).
+ * ejercicio dentro de un circuito, carga en un ejercicio de cardio, reps de un
+ * ejercicio por tiempo, que se editan en su panel).
  */
 export function resolveWritableField(
   ex: PlanExercise,
@@ -42,9 +43,11 @@ export function resolveWritableField(
   const isCardio = ex.stage_name?.toLowerCase() === "cardio";
 
   if (field === "series") {
-    return ex.circuit_group ? null : "series";
+    // Con un tramo por serie, las series son la cantidad de tramos.
+    return ex.circuit_group || ex.timing?.segmentsAre === "series" ? null : "series";
   }
   if (field === "reps") {
+    if (ex.timing) return null;
     return isCardio ? "cardio_duration_min" : "reps";
   }
   if (field === "carga") {

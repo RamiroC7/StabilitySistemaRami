@@ -6,6 +6,7 @@ import type {
   ExerciseWeightLog,
 } from "@/hooks/useExerciseWeightLogs";
 import { useState } from "react";
+import { repsLabel } from "@/features/training/utils/weightLog";
 import { cn } from "@/lib/utils";
 import {
   Dumbbell,
@@ -202,7 +203,7 @@ function ExerciseCard({ group }: { group: ExerciseGroup }) {
                           key={i}
                           className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded px-1.5 py-0.5 font-medium"
                         >
-                          {s.actual_reps ?? s.target_reps}r
+                          {repsLabel(s.actual_reps ?? s.target_reps, "r")}
                           {s.kg != null && s.kg > 0 ? ` · ${s.kg}k` : ""}
                         </span>
                       ))}

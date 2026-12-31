@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { supabase } from "@/lib/supabase";
 import type { WorkoutDay, SeriesLog } from "../types";
+import type { TimedRun } from "../utils/timedClock";
 
 export interface Category {
   id: string;
@@ -34,6 +35,8 @@ interface TrainingState {
   activeRestExerciseId: string | null;
   restTargetEndTime: number | null; // Timestamp for PWA background sync
   restSecondsTotal: number | null;
+  timedRun: TimedRun | null; // Reloj de ejercicios por tiempo: uno a la vez
+  isTimerMuted: boolean;
   workoutStartedAt: number | null;
   rpe: number | null;
   initialMood: MoodValue | null;   // mood ANTES de entrenar (happy/neutral/sad)
@@ -64,6 +67,8 @@ interface TrainingState {
   markSetDone: (key: string) => void;
   startRestTimer: (seconds: number, setIndex: number, exerciseId?: string) => void;
   stopRestTimer: () => void;
+  setTimedRun: (run: TimedRun | null) => void;
+  setTimerMuted: (muted: boolean) => void;
   tickTimer: () => void;
   cancelTimer: () => void;
   setRpe: (value: number) => void;
@@ -86,6 +91,8 @@ export const useTrainingStore = create<TrainingState>()(
       activeRestExerciseId: null,
       restTargetEndTime: null,
       restSecondsTotal: null,
+      timedRun: null,
+      isTimerMuted: false,
       workoutStartedAt: null,
       rpe: null,
   initialMood: null,
@@ -137,6 +144,7 @@ export const useTrainingStore = create<TrainingState>()(
       activeRestExerciseId: null,
       restTargetEndTime: null,
       restSecondsTotal: null,
+      timedRun: null,
       workoutStartedAt: Date.now(),
       rpe: null,
       mood: null,
@@ -227,6 +235,12 @@ export const useTrainingStore = create<TrainingState>()(
     set({ activeRestSetIndex: null, activeRestExerciseId: null, restTargetEndTime: null, restSecondsTotal: null });
   },
 
+  setTimedRun: (run) => {
+    set({ timedRun: run, lastActivityTimestamp: Date.now() });
+  },
+
+  setTimerMuted: (muted) => set({ isTimerMuted: muted }),
+
   tickTimer: () => {
     // kept for backward compat, no-op now that interval runs inside store
   },
@@ -254,6 +268,7 @@ export const useTrainingStore = create<TrainingState>()(
       activeRestExerciseId: null,
       restTargetEndTime: null,
       restSecondsTotal: null,
+      timedRun: null,
       workoutStartedAt: null,
       rpe: null,
       initialMood: null,
@@ -322,6 +337,8 @@ export const useTrainingStore = create<TrainingState>()(
         activeRestExerciseId: state.activeRestExerciseId,
         restTargetEndTime: state.restTargetEndTime,
         restSecondsTotal: state.restSecondsTotal,
+        timedRun: state.timedRun,
+        isTimerMuted: state.isTimerMuted,
         workoutStartedAt: state.workoutStartedAt,
         rpe: state.rpe,
         initialMood: state.initialMood,

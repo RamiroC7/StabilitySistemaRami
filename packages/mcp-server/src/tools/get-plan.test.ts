@@ -69,6 +69,21 @@ describe("getPlanHandler", () => {
     expect(body.days[1]?.exercises).toEqual([]);
   });
 
+  // Criterio 7.3 de specs/entrenamiento-por-tiempo.
+  it("7.3: incluye los tiempos de los ejercicios por tiempo", async () => {
+    const timing = { v: 1, scope: "exercise", segments: [{ work: 20, rest: 40, reps: 5 }] };
+    queryMock
+      .mockResolvedValueOnce([{ id: "p1", title: "Cardio", description: null }])
+      .mockResolvedValueOnce([{ id: "d1", day_number: 1, day_name: "Dia 1", display_order: 1 }])
+      .mockResolvedValueOnce([{ day_id: "d1", exercise_name: "Bici", reps: "5' de 20\" x 40\"", timing, display_order: 1 }]);
+
+    const result = await getPlanHandler({ plan_id: "p1" });
+
+    expect(queryMock.mock.calls[2]?.[0]).toMatch(/select[^;]*\btiming\b/);
+    const body = result.structuredContent as { days: Array<{ exercises: Array<{ timing: unknown }> }> };
+    expect(body.days[0]?.exercises[0]?.timing).toEqual(timing);
+  });
+
   it("un plan sin dias no consulta ejercicios", async () => {
     queryMock
       .mockResolvedValueOnce([{ id: "p2", title: "Plantilla vacia", description: null }])

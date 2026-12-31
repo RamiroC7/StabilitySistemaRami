@@ -1,3 +1,4 @@
+import type { DraftTiming } from "@/lib/exerciseTiming";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTrainingPlanDetail } from "../../hooks/useTrainingPlans";
@@ -34,6 +35,7 @@ interface TrainingPlanExercise {
   write_weight?: boolean;
   circuit_group?: string | null;
   cardio_duration_min?: number | null;
+  timing?: DraftTiming | null;
 }
 
 const getCircuitColor = (group: string | null | undefined) => {
@@ -331,7 +333,7 @@ export default function PlanPreview({ planId, onClose }: PlanPreviewProps) {
                             : exercise.reps || "—"}
                         </td>
                         <td className="py-3 px-4 text-center text-sm text-slate-700 dark:text-slate-300">
-                          {isCardio ? "—" : exercise.carga || "—"}
+                          {isCardio && !exercise.timing ? "—" : exercise.carga || "—"}
                         </td>
                         <td className="py-3 px-4 text-center text-sm text-slate-700 dark:text-slate-300">
                           {exercise.pause || "sin descanso"}

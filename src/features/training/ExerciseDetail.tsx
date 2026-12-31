@@ -6,11 +6,13 @@ import { useExerciseDetailSetup } from "@/features/training/hooks/useExerciseDet
 import {
   getCircuitBounds,
   getCircuitRoundState,
+  getTimedBlock,
   isBetweenExercisesInCircuit,
   buildSeriesKey,
   buildCompleteCircuitSetHandler,
 } from "@/features/training/utils/circuitUtils";
 import ExerciseDetailCircuit from "@/features/training/ExerciseDetailCircuit";
+import ExerciseDetailTimed from "@/features/training/ExerciseDetailTimed";
 import ExerciseDetailSingle from "@/features/training/ExerciseDetailSingle";
 
 // ─── Orchestrator ─────────────────────────────────────────────────────────────
@@ -23,7 +25,7 @@ import ExerciseDetailSingle from "@/features/training/ExerciseDetailSingle";
  *  2. Runs the rest-timer hook.
  *  3. Derives circuit state using pure functions from circuitUtils.
  *  4. Builds event handlers that call the Zustand store.
- *  5. Delegates all rendering to <ExerciseDetailCircuit> or <ExerciseDetailSingle>.
+ *  5. Delegates all rendering to <ExerciseDetailTimed>, <ExerciseDetailCircuit> or <ExerciseDetailSingle>.
  */
 export default function ExerciseDetail() {
   const navigate = useNavigate();
@@ -44,6 +46,8 @@ export default function ExerciseDetail() {
     prevExercise,
     startRestTimer,
     stopRestTimer,
+    goToExercise,
+    completeWorkout,
   } = useTrainingStore();
 
   // ── Rest timer ────────────────────────────────────────────────────────────
@@ -91,6 +95,29 @@ export default function ExerciseDetail() {
   };
 
   const handleCancelRest = () => stopRestTimer();
+
+  // ── Timed branch: un reloj para todo el circuito, o para el ejercicio ──────
+  const timedBlock = currentDay ? getTimedBlock(currentDay.exercises, paramIndex) : null;
+  if (currentDay && timedBlock) {
+    const handleGoTo = (index: number) => {
+      if (index >= totalExercises) {
+        stopRestTimer();
+        completeWorkout();
+        return;
+      }
+      goToExercise(index);
+      navigate(`/entrenamiento/dia/${dayId}/ejercicio/${index + 1}`, { replace: true });
+    };
+    return (
+      <ExerciseDetailTimed
+        key={timedBlock.startIndex}
+        dayExercises={currentDay.exercises}
+        startIndex={timedBlock.startIndex}
+        endIndex={timedBlock.endIndex}
+        onGoTo={handleGoTo}
+      />
+    );
+  }
 
   // ── Circuit branch ────────────────────────────────────────────────────────
   if (exercise.circuit_group && currentDay) {

@@ -114,6 +114,7 @@ export function syncCircuitSeries(
 
 /** Fila sin nada cargado. La etapa no cuenta: se completa sola al crearla. */
 function isEmptyRow(ex: PlanExercise): boolean {
+  if (ex.timing) return false;
   return [
     ex.exercise_name,
     ex.video_url,

@@ -17,6 +17,7 @@ import ConfirmActionModal from "../../components/ConfirmActionModal";
 import SortableExerciseRow from "./SortableExerciseRow";
 import CircuitCard from "./CircuitCard";
 import { getBlocksForActiveDay, pasteCircuit, syncCircuitSeries } from "./circuitBlocks";
+import { findTimingError, hydrateTiming, isTimedCircuit, moveToCircuit, syncCircuitTiming, withTimingFallback } from "./planTiming";
 import { copyCircuit, useCopiedCircuit } from "@/lib/circuitClipboard";
 import {
   SELECTABLE_FIELDS,
@@ -181,7 +182,7 @@ export default function NewPlan() {
 
   const commitExercises = useCallback((updater: (prev: PlanExercise[]) => PlanExercise[]) => {
     setExercises((prev) => {
-      const next = updater(prev);
+      const next = syncCircuitTiming(updater(prev));
       if (JSON.stringify(prev) === JSON.stringify(next)) return prev;
       
       const history = exercisesHistoryRef.current.slice(0, historyPointerRef.current + 1);
@@ -336,6 +337,7 @@ export default function NewPlan() {
       write_weight?: boolean;
       cardio_duration_min?: number | null;
       circuit_group?: string | null;
+      timing?: PlanExercise["timing"];
     }
 
     const sortedDays = [...(loadedPlan.training_plan_days || [])].sort(
@@ -371,6 +373,7 @@ export default function NewPlan() {
           write_weight: ex.write_weight ?? false,
           cardio_duration_min: ex.cardio_duration_min ?? undefined,
           circuit_group: ex.circuit_group || null,
+          timing: ex.timing,
         });
       }
     }
@@ -379,11 +382,12 @@ export default function NewPlan() {
       setDays(hydratedDays);
       setActiveDay(hydratedDays[0].id);
     }
-    setExercises(hydratedExercises);
+    const planExercises = hydrateTiming(hydratedExercises);
+    setExercises(planExercises);
 
     // El historial venía del borrador de la última pestaña: sin esto, Deshacer
     // reemplazaba los ejercicios del plan guardado por los del borrador.
-    exercisesHistoryRef.current = [hydratedExercises];
+    exercisesHistoryRef.current = [planExercises];
     historyPointerRef.current = 0;
     setCanUndo(false);
     setCanRedo(false);
@@ -511,12 +515,14 @@ export default function NewPlan() {
     value: string | number | boolean,
   ) => {
     commitExercises((prevExercises) => {
-      const next = prevExercises.map((ex) =>
+      if (field === "circuit_group") {
+        // Al sumar/sacar un ejercicio de un circuito, sus series y sus tiempos
+        // pasan a ser los del circuito (los que muestra el encabezado).
+        return syncCircuitSeries(moveToCircuit(prevExercises, id, String(value)), id);
+      }
+      return prevExercises.map((ex) =>
         ex.id === id ? { ...ex, [field]: value } : ex,
       );
-      // Al sumar/sacar un ejercicio de un circuito, sus series pasan a ser
-      // las del circuito (las que muestra el encabezado).
-      return field === "circuit_group" ? syncCircuitSeries(next, id) : next;
     });
   };
 
@@ -530,6 +536,20 @@ export default function NewPlan() {
 
   const handleAddStage = async (name: string, color: string) => {
     return await addStage(name, color);
+  };
+
+  /** Avisa qué corregir si falta un tiempo. Devuelve true si está todo bien. */
+  const checkTimings = (): boolean => {
+    const wrong = findTimingError(exercises.filter((ex) => ex.exercise_name.trim()));
+    if (!wrong) return true;
+    const day = days.find((d) => d.id === wrong.day_id);
+    toast.error(`Revisá los tiempos de «${wrong.exercise_name}» (${day?.name ?? "sin día"})`);
+    if (day) setActiveDay(day.id);
+    return false;
+  };
+
+  const handleOpenAssignModal = () => {
+    if (checkTimings()) setIsAssignModalOpen(true);
   };
 
   const handleOpenSaveModal = () => {
@@ -547,6 +567,8 @@ export default function NewPlan() {
       return;
     }
 
+    if (!checkTimings()) return;
+
     setIsSaveModalOpen(true);
   };
 
@@ -559,7 +581,7 @@ export default function NewPlan() {
         startDate,
         endDate,
         days,
-        exercises: exercises.filter((ex) => ex.exercise_name.trim()),
+        exercises: withTimingFallback(exercises.filter((ex) => ex.exercise_name.trim())),
         isTemplate: true,
         durationWeeks: formData.durationWeeks,
       };
@@ -607,7 +629,7 @@ export default function NewPlan() {
           startDate,
           endDate,
           days,
-          exercises,
+          exercises: withTimingFallback(exercises),
           isTemplate: false,
         });
 
@@ -1066,7 +1088,7 @@ export default function NewPlan() {
                 {isEditMode ? "Actualizar Plan" : "Guardar en Biblioteca"}
               </button>
               <button
-                onClick={() => setIsAssignModalOpen(true)}
+                onClick={handleOpenAssignModal}
                 className="flex items-center justify-center rounded-lg h-9 px-5 bg-[#0056b3] text-white text-sm font-bold shadow-sm hover:bg-[#004494] transition-colors"
               >
                 <span className="material-symbols-outlined text-lg mr-2">
@@ -1302,6 +1324,7 @@ export default function NewPlan() {
                         stages={stages}
                         handleStageChange={handleStageChange}
                         handleUpdateExercise={handleUpdateExercise}
+                        updateExercises={commitExercises}
                         handleExerciseSelect={handleExerciseSelect}
                         handleDeleteExercise={handleDeleteExercise}
                         circuitPosition="none"
@@ -1318,6 +1341,8 @@ export default function NewPlan() {
                         key={block.id}
                         id={block.id}
                         circuitGroup={block.circuitGroup}
+                        exercises={block.exercises}
+                        updateExercises={commitExercises}
                         series={block.exercises[0]?.series || ""}
                         onUpdateSeries={(newSeries) => {
                           // Update series for all exercises in this circuit
@@ -1327,10 +1352,14 @@ export default function NewPlan() {
                         }}
                         restBetweenRounds={block.exercises[block.exercises.length - 1]?.pause || ""}
                         onUpdateRestBetweenRounds={(newRest) => {
-                          const lastEx = block.exercises[block.exercises.length - 1];
-                          if (lastEx) {
-                            handleUpdateExercise(lastEx.id, "pause", newRest);
-                          }
+                          // Por tiempo, el descanso entre series es de todo el circuito.
+                          const targets = isTimedCircuit(block.exercises)
+                            ? block.exercises
+                            : block.exercises.slice(-1);
+                          const ids = new Set(targets.map((ex) => ex.id));
+                          commitExercises((prev) =>
+                            prev.map((ex) => (ids.has(ex.id) ? { ...ex, pause: newRest } : ex)),
+                          );
                         }}
                         onCopy={() => handleCopyCircuit(block.circuitGroup, block.exercises)}
                       >
@@ -1350,6 +1379,7 @@ export default function NewPlan() {
                               stages={stages}
                               handleStageChange={handleStageChange}
                               handleUpdateExercise={handleUpdateExercise}
+                              updateExercises={commitExercises}
                               handleExerciseSelect={handleExerciseSelect}
                               handleDeleteExercise={handleDeleteExercise}
                               circuitPosition={position}
