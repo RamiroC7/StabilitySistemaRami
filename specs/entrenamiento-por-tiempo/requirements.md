@@ -1,6 +1,6 @@
 # Requirements: Ejercicios y circuitos por tiempo
 
-**Status:** Draft (pendiente de aprobación)
+**Status:** Approved (2026-12-31)
 **Last updated:** 2026-12-31
 
 ## Summary
@@ -153,7 +153,8 @@ contar ni tocar el teléfono.
 - WHILE dura una pausa o un descanso THE SYSTEM SHALL mostrar qué ejercicio viene.
 - THE SYSTEM SHALL cumplir la pausa del último ejercicio antes del descanso entre
   series (40" + 20" y después 60"); IF es la última serie THEN THE SYSTEM SHALL
-  terminar al completar el último trabajo.
+  terminar al completar el último trabajo, salvo que la pausa sea "Suave", que se
+  cumple entera (ajustado en la fase de diseño).
 - WHEN faltan 3 segundos y WHEN cambia la etapa THE SYSTEM SHALL avisar con sonido, y
   con vibración donde el teléfono lo permita.
 - THE SYSTEM SHALL permitir silenciar, pausar, reanudar, saltar una etapa y terminar
@@ -231,7 +232,7 @@ cambio no me interrumpa.
 - **Una vuelta por serie** (confirmado): la duración sale de la cantidad de
   ejercicios.
 
-A confirmar con la aprobación de este documento:
+Confirmadas con la aprobación de este documento:
 
 1. **Tramos (US-4):** se incluyen en esta versión, porque ya se usan en unos 70
    ejercicios. Quedan escondidos detrás de un botón para no complicar el caso común.
